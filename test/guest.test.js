@@ -340,7 +340,8 @@ test('половина обновления не оставляет прилож
     assert(m, 'страховки от половинчатого обновления нет');
     assert(/typeof Progress === 'undefined'/.test(m[0]),
         'проверка идёт не через typeof — Progress объявлен как const и в window не попадает');
-    assert(/sessionStorage/.test(m[0]) && /location\.reload\(\)/.test(m[0]),
+    // Перезагрузка — через quietReload(): после неё нет длинной заставки (splash/splash.js).
+    assert(/sessionStorage/.test(m[0]) && /quietReload\(\)/.test(m[0]),
         'нет одноразовой перезагрузки — либо не чинится, либо зациклится');
 });
 
