@@ -34,6 +34,7 @@ const SHELL_ASSETS = [
     './',
     './index.html',
     './manifest.json',
+    './splash/splash.js',
     './vendor/supabase.js',
     './js/i18n.js',
     './js/topics.js',

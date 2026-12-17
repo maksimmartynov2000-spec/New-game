@@ -2545,6 +2545,9 @@
          недоступности вход не работал вообще: кнопка просто не реагировала, без объяснения.
          Свои 207 КБ ничего не стоят на фоне остальной раздачи, зато убирают единственную
          внешнюю зависимость и заодно дают приложению работать офлайн. -->
+    <!-- Заставка — первой: видна с первого кадра, пока всё остальное грузится под ней.
+         Сама решает, когда уйти (не раньше 15 с и конца загрузки); см. splash/splash.js. -->
+    <script src="splash/splash.js"></script>
     <script src="vendor/supabase.js"></script>
     <!-- Тексты парадоксов. Обычный файл данных: если он не загрузился, игра работает
          как обычно, просто без карточек — см. resolveParadoxes(). -->
@@ -3621,6 +3624,14 @@
             });
         }
 
+        // Перезагрузка изнутри игры (автообновление, смена языка, профиля, сброс) — без
+        // длинной заставки: её ребёнок не просил, и пятнадцать секунд ожидания посреди
+        // занятия выглядели бы как поломка. Флаг читает и сразу стирает splash/splash.js.
+        function quietReload() {
+            try { sessionStorage.setItem('mxQuietReload', '1'); } catch (e) { /* приватное окно: покажется заставка, не беда */ }
+            location.reload();
+        }
+
         // Переключение — через перезагрузку страницы, и это осознанно. Подписи вроде
         // OP_LABELS и TIER_NAMES собираются один раз при загрузке; менять язык без
         // перезагрузки означало бы вручную перестроить десяток таких таблиц и заново
@@ -3632,7 +3643,7 @@
             if (target === LANG) return;
             try { localStorage.setItem(LANG_KEY, target); } catch (e) { /* хранилище недоступно */ }
             if (typeof Progress !== 'undefined' && Progress.flush) Progress.flush(true);
-            location.reload();
+            quietReload();
         }
 
         // Нажал — выбрал. Переключатель «туда-обратно» на двух языках ещё сходил за
@@ -13238,7 +13249,7 @@
             Progress.switchTo(code, password);
             if (token) Progress.setToken(code, token); // пароль при этом стирается
             await Progress.flush(true);
-            location.reload();
+            quietReload();
             return true;
         }
 
@@ -13249,7 +13260,7 @@
             if (Progress.getTokenFor(code)) {
                 Progress.switchTo(code);
                 await Progress.flush(true);
-                location.reload();
+                quietReload();
                 return;
             }
             let pw = Progress.getPasswordFor(code);
@@ -13786,7 +13797,7 @@
             });
             if (!ok) return;
             await Progress.hardReset();
-            location.reload();
+            quietReload();
         }
 
         // =====================================================================
@@ -14006,7 +14017,7 @@
                     text: tf('Восстановлено профилей: %1. Приложение сейчас перезапустится.', done)
                 });
             }
-            location.reload();
+            quietReload();
         }
 
         async function exportAllProgress() {
@@ -14130,7 +14141,7 @@
                 if (data && data.error === 'linked_account') { showToast(t('Аккаунт ученика удаляет репетитор.'), 'error'); return; }
                 if (!data || !data.ok) { showToast(t('Не удалось удалить профиль.'), 'error'); return; }
                 Progress.wipeAllLocal();
-                location.reload();
+                quietReload();
             } catch (e) {
                 showToast(t('Не удалось подключиться. Проверь интернет.'), 'error');
             }
@@ -16438,7 +16449,7 @@
             console.warn('Загрузилась половина обновления, не хватает: ' + missing.join(', '));
             if (already) return;
             try { sessionStorage.setItem('kluchReloadedOnce', '1'); } catch (e) { /* приватное окно */ }
-            location.reload();
+            quietReload();
         })();
 
         refreshSectionLocks();
