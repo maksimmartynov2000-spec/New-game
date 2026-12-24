@@ -150,6 +150,46 @@ test('картинки перестали весить как фотоальбо
     });
 });
 
+group('Чужие офлайн-копии на общем адресе');
+
+// Настоящий обработчик activate из sw.js в песочнице с подставным хранилищем кешей.
+// На github.io у всех приложений владельца одно хранилище, поэтому важно не «что
+// удаляется у нас», а «что остаётся у соседей».
+function runActivate(names) {
+    const vm = require('vm');
+    const store = new Set(names);
+    const handlers = {};
+    const box = {
+        self: { addEventListener: (type, fn) => { handlers[type] = fn; }, skipWaiting: () => Promise.resolve(),
+                clients: { claim: () => Promise.resolve() } },
+        caches: { keys: () => Promise.resolve([...store]), delete: (k) => Promise.resolve(store.delete(k)),
+                  open: () => Promise.resolve({ add: () => Promise.resolve(), put: () => Promise.resolve() }),
+                  match: () => Promise.resolve(undefined) },
+        fetch: () => Promise.reject(new Error('нет сети')), URL, Promise, console
+    };
+    vm.runInNewContext(SW, box, { filename: 'sw.js' });
+    let done;
+    handlers.activate({ waitUntil: (p) => { done = p; } });
+    return done.then(() => [...store].sort());
+}
+const VERSION_NOW = (SW.match(/const VERSION = '([^']+)'/) || [])[1];
+const pending = [];
+pending.push(runActivate([
+    `${VERSION_NOW}-shell`, `${VERSION_NOW}-img`,
+    'kluch-v1-shell', 'kluch-v21-img', 'kluch-v2-shell',
+    'pretendenty-v7', 'animation-shell-3', 'workbox-precache-v2-https://x/', 'kluch-notes', 'my-kluch-v3-shell'
+]).then(left => {
+    test('прежние копии игры удаляются, текущие остаются', () => {
+        ['kluch-v1-shell', 'kluch-v21-img', 'kluch-v2-shell'].forEach(k => assert(!left.includes(k), `старая копия ${k} не удалена`));
+        [`${VERSION_NOW}-shell`, `${VERSION_NOW}-img`].forEach(k => assert(left.includes(k), `удалена текущая копия ${k}`));
+    });
+    test('копии других приложений на том же адресе остаются', () => {
+        ['pretendenty-v7', 'animation-shell-3', 'workbox-precache-v2-https://x/', 'kluch-notes', 'my-kluch-v3-shell']
+            .forEach(k => assert(left.includes(k), `удалена чужая копия ${k} — соседнее приложение не откроется без интернета`));
+    });
+}));
+
+Promise.all(pending).then(() => {
 console.log(`\n${'─'.repeat(50)}`);
 if (failed === 0) {
     console.log(`Все проверки пройдены: ${passed}`);
@@ -159,3 +199,4 @@ if (failed === 0) {
     failures.forEach(f => console.log(`  • ${f.name}\n    ${f.message}`));
     process.exit(1);
 }
+});
