@@ -10172,6 +10172,7 @@
         // и разбирать его текст не нужно — а значит, нечему и сломаться, когда в нём
         // поменяют комментарии или добавят поле.
         const MAINTENANCE_RELOAD_MS = 60000;
+        const MAINTENANCE_FIRST_RELOAD_MS = 5000;
 
         function reloadMaintenanceFile() {
             const s = document.createElement('script');
@@ -10199,6 +10200,10 @@
             renderMaintenance();
             setInterval(renderMaintenance, MAINTENANCE_POLL_MS);
             setInterval(reloadMaintenanceFile, MAINTENANCE_RELOAD_MS);
+            // Через несколько секунд после запуска — первый раз из сети. При застрявшей
+            // сети service worker отдаёт файл, подключённый в <head>, из сохранённой копии
+            // (иначе весь запуск ждал бы сеть), и ждать свежий целую минуту незачем.
+            setTimeout(reloadMaintenanceFile, MAINTENANCE_FIRST_RELOAD_MS);
         }
 
         // ===================== ЗАДАНИЯ ДНЯ И НЕДЕЛИ =====================
@@ -15850,6 +15855,28 @@
                 }
             }
         }
+
+        // Клавиши 1–4 на компьютере: ответ без мыши. Порядок — как кнопки на экране:
+        // 1 и 2 — верхний ряд, 3 и 4 — нижний (или слева направо, если ответы в один ряд).
+        // Только в миссии и только когда ответ можно дать: не в полях ввода, не на паузе,
+        // не под окном или меню (кнопка должна быть видна сверху, а не закрыта чем-то),
+        // и удержание клавиши (автоповтор) второго ответа не даёт.
+        document.addEventListener('keydown', (e) => {
+            if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+            const n = { '1': 0, '2': 1, '3': 2, '4': 3 }[e.key];
+            if (n === undefined) return;
+            const el = e.target;
+            if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+            if (!gameActive || paused || answerLocked) return;
+            const btns = [...document.querySelectorAll('#answersGrid .btn-answer')].filter(b => b.offsetParent && !b.disabled);
+            const btn = btns[n];
+            if (!btn) return;
+            const r = btn.getBoundingClientRect();
+            const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            if (!top || !btn.contains(top)) return;   // кнопку закрывает окно, меню или пауза
+            e.preventDefault();
+            btn.click();
+        });
 
         function checkAnswer(chosen, event) {
             if (!gameActive || paused || answerLocked) return;

@@ -161,11 +161,11 @@ function runActivate(names) {
     const handlers = {};
     const box = {
         self: { addEventListener: (type, fn) => { handlers[type] = fn; }, skipWaiting: () => Promise.resolve(),
-                clients: { claim: () => Promise.resolve() } },
+                clients: { claim: () => Promise.resolve() }, location: new URL('https://example.github.io/New-game/sw.js') },
         caches: { keys: () => Promise.resolve([...store]), delete: (k) => Promise.resolve(store.delete(k)),
                   open: () => Promise.resolve({ add: () => Promise.resolve(), put: () => Promise.resolve() }),
                   match: () => Promise.resolve(undefined) },
-        fetch: () => Promise.reject(new Error('нет сети')), URL, Promise, console
+        fetch: () => Promise.reject(new Error('нет сети')), URL, Promise, console, setTimeout, Response: class {}
     };
     vm.runInNewContext(SW, box, { filename: 'sw.js' });
     let done;

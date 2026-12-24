@@ -4,6 +4,7 @@
 //   • Итоги миссии на коротком экране: все кнопки на экране без прокрутки.
 //   • Выбор миссии: после «Сложение» звёзды, после звезды «Начать миссию» — в окне.
 //   • «Верно!» / «Ошибка!» не закрывают ни числа ответов, ни пример, ни «Подряд».
+//   • Клавиши 1–4 на компьютере: отвечают в миссии и только там, где ответ можно дать.
 //
 // Как запускать:  node test/polish.test.js   (нужен Playwright и браузер в /opt/pw-browsers/chromium)
 
@@ -158,6 +159,91 @@ try { ({ chromium } = require('playwright')); } catch (e) {
         await page.waitForTimeout(400);
         const top = await page.evaluate(() => document.getElementById('configScreen').scrollTop);
         assert(top === 0, 'главный экран открылся прокрученным на ' + top + ' px');
+        await ctx.close();
+    });
+
+    console.log('\nКлавиши 1–4 на компьютере');
+    // Дождаться следующего примера. После некоторых ошибок игра показывает карточку
+    // «Время остановлено… Нажми, чтобы продолжить» и ждёт нажатия — нажимаем, как игрок.
+    const nextProblem = async (page) => {
+        const t0 = Date.now();
+        while (Date.now() - t0 < 10000) {
+            const st = await page.evaluate(() => {
+                const f = document.getElementById('hintFreeze');
+                if (f && !f.hidden && getComputedStyle(f).display !== 'none') { f.click(); return 'freeze'; }
+                return (!answerLocked && gameActive) ? 'ready' : 'wait';
+            });
+            if (st === 'ready') { await page.waitForTimeout(150); return; }
+            await page.waitForTimeout(120);
+        }
+        throw new Error('следующий пример так и не пришёл');
+    };
+    const counts = (page) => page.evaluate(() => ({ c: correctCount, w: wrongCount }));
+    const key = (page, k, opts = {}) => page.evaluate(([k, o]) => {
+        const target = o.input ? document.getElementById('__kbdTest') : document.body;
+        target.dispatchEvent(new KeyboardEvent('keydown', { key: k, repeat: !!o.repeat, bubbles: true, cancelable: true }));
+    }, [k, opts]);
+    await test('клавиша N нажимает N-ю кнопку ответа', async () => {
+        const { ctx, page } = await open({ width: 1440, height: 900 });
+        await startMission(page);
+        for (let k = 1; k <= 4; k++) {
+            await nextProblem(page);
+            const r = await page.evaluate((k) => {
+                const b = [...document.querySelectorAll('#answersGrid .btn-answer')][k - 1];
+                return { text: b.innerText.trim(), right: b.innerText.trim() === String(correctAnswer) };
+            }, k);
+            const before = await counts(page);
+            await key(page, String(k));
+            await page.waitForTimeout(80);
+            const after = await counts(page);
+            assert(after.c + after.w === before.c + before.w + 1, `клавиша ${k}: ответов не прибавилось (${JSON.stringify(after)})`);
+            assert(r.right ? after.c === before.c + 1 : after.w === before.w + 1, `клавиша ${k} засчитала не ту кнопку («${r.text}»)`);
+        }
+        await ctx.close();
+    });
+    await test('удержание клавиши не даёт второго ответа', async () => {
+        const { ctx, page } = await open({ width: 1440, height: 900 });
+        await startMission(page);
+        const before = await counts(page);
+        await key(page, '1');
+        for (let i = 0; i < 5; i++) { await page.waitForTimeout(60); await key(page, '1', { repeat: true }); }
+        await page.waitForTimeout(1200);
+        for (let i = 0; i < 3; i++) await key(page, '1', { repeat: true });
+        await page.waitForTimeout(200);
+        const after = await counts(page);
+        assert(after.c + after.w === before.c + before.w + 1, 'автоповтор дал лишние ответы: ' + JSON.stringify([before, after]));
+        await ctx.close();
+    });
+    await test('не срабатывают в поле ввода, на паузе, под окном и вне миссии', async () => {
+        const { ctx, page } = await open({ width: 1440, height: 900 });
+        // Вне миссии (экран выбора) — ничего и без ошибок.
+        await key(page, '1');
+        let c = await counts(page);
+        assert(c.c + c.w === 0, 'ответ засчитан вне миссии');
+        await startMission(page);
+        // Поле ввода.
+        await page.evaluate(() => { const i = document.createElement('input'); i.id = '__kbdTest'; document.body.appendChild(i); i.focus(); });
+        await key(page, '2', { input: true });
+        await page.waitForTimeout(100);
+        c = await counts(page);
+        assert(c.c + c.w === 0, 'ответ из поля ввода');
+        await page.evaluate(() => document.getElementById('__kbdTest').remove());
+        // Пауза.
+        await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => x.offsetParent && x.innerText.trim() === '⏸'); b.click(); });
+        await page.waitForTimeout(300);
+        await key(page, '3');
+        await page.waitForTimeout(100);
+        c = await counts(page);
+        assert(c.c + c.w === 0, 'ответ на паузе');
+        await page.evaluate(() => resumeGame());
+        await page.waitForTimeout(300);
+        // Окно «Завершить миссию?» поверх.
+        await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => x.offsetParent && /Завершить миссию/.test(x.innerText)); b.click(); });
+        await page.waitForTimeout(300);
+        await key(page, '4');
+        await page.waitForTimeout(100);
+        c = await counts(page);
+        assert(c.c + c.w === 0, 'ответ под окном подтверждения');
         await ctx.close();
     });
 
