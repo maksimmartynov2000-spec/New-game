@@ -40,7 +40,9 @@
             background-color: var(--bg-dark);
             color: var(--text-light);
             display: flex; flex-direction: column;
-            background: radial-gradient(circle at center, #111428 0%, #06b6d4 100%);
+            /* Был переход в чистый бирюзовый #06b6d4 к краям: на айпаде и компьютере
+               карточку окружало яркое поле. Тот же цвет, но глубже и спокойнее. */
+            background: radial-gradient(130% 100% at 50% 45%, #111428 0%, #0d1c38 48%, #0b4a5e 82%, #0e7490 100%);
             transition: background 0.5s ease;
         }
         /* Юбилей меняет фон на тёмно-фиолетовый и на этом останавливается. Раньше
@@ -65,6 +67,8 @@
         @media (prefers-reduced-motion: reduce) {
             #cityCanvas { display: none; }   /* холст с искрами — на нём больше ничего не рисуется */
             .floating-reward { animation-duration: 0.35s !important; }
+            /* Без движения: надпись только проявляется и гаснет на месте. */
+            .floating-reward.answer-label { animation-name: answerLabelFade !important; animation-duration: 0.56s !important; }
             .dlg-card, .toast { animation: none !important; }
             .puzzle-complete-art .puzzle-complete-seams { transition-duration: 0.01s; transition-delay: 0s; }
             .pz-frame-fire { animation: none !important; }
@@ -518,7 +522,8 @@
 
         /* ===== ГЛАВНОЕ МЕНЮ ===== */
         .menu-overlay {
-            position: fixed; inset: 0; background: rgba(3, 5, 12, 0.97);
+            position: fixed; inset: 0; background: rgba(3, 5, 12, 0.985);
+            -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
             z-index: 260; display: none; flex-direction: column;
             padding: 20px;
             padding-top: calc(20px + env(safe-area-inset-top));
@@ -912,9 +917,30 @@
             width: 100%; max-width: 300px;
         }
 
+        /* Название на экране входа — тем же шрифтом и цветами, что на заставке. */
+        .login-logo {
+            display: flex; gap: 0.18em; align-items: baseline; justify-content: center; margin: 0 0 18px;
+            font-family: Impact, Haettenschweiler, 'HelveticaNeue-CondensedBlack', 'Arial Narrow Bold', 'Arial Black', sans-serif;
+            font-weight: 900; font-size: clamp(44px, min(14vw, 9vh), 84px); line-height: 0.95; letter-spacing: 0.04em;
+        }
+        .login-logo span {
+            background: linear-gradient(180deg, #fff6c4 0%, #ffd700 48%, #c98a06 100%);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+            filter: drop-shadow(0 0 16px rgba(255, 215, 0, 0.3)) drop-shadow(0 3px 0 rgba(60, 30, 0, 0.55));
+        }
+        .login-logo .x {
+            background: linear-gradient(160deg, #a5f3fc 0%, #06b6d4 40%, #a855f7 100%);
+            -webkit-background-clip: text; background-clip: text;
+            filter: drop-shadow(0 0 18px rgba(6, 182, 212, 0.45)) drop-shadow(0 3px 0 rgba(30, 0, 60, 0.6));
+        }
+        @media (max-height: 560px) { .login-logo { font-size: 36px; margin-bottom: 8px; } }
+
         /* ===== Полноэкранные окна пазла/коллекции ===== */
         .puzzle-modal {
-            position: fixed; inset: 0; background: rgba(2, 3, 8, 0.94); z-index: 250;
+            position: fixed; inset: 0; background: rgba(2, 3, 8, 0.985); z-index: 250;
+            /* Сквозь 94% непрозрачности читались надписи экрана под окном («Сегодня»,
+               задания) — выглядело как наложение двух экранов. Плотнее и с размытием. */
+            -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
             display: none; flex-direction: column; align-items: center; justify-content: flex-start;
             padding: 18px; padding-top: calc(18px + env(safe-area-inset-top));
             padding-bottom: calc(18px + env(safe-area-inset-bottom));
@@ -1070,6 +1096,24 @@
             text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 4px 8px rgba(0,0,0,0.7);
             animation: rewardFlyFast 0.52s cubic-bezier(0.25, 1, 0.5, 1) forwards;
         }
+        /* Надпись после ответа: стоит в полосе над примером, низом на его верхнем краю.
+           Всплывает на несколько пикселей — не дальше полосы, чтобы не лезть ни на
+           пример, ни на числа ответов. */
+        .floating-reward.answer-label {
+            font-size: 1.25rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            animation: answerLabelPop 0.56s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+        }
+        @keyframes answerLabelPop {
+            0% { transform: translate(-50%, -100%) translateY(6px) scale(0.7); opacity: 0; }
+            18% { transform: translate(-50%, -100%) scale(1.08); opacity: 1; }
+            75% { transform: translate(-50%, -100%) translateY(-3px) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -100%) translateY(-6px) scale(0.95); opacity: 0; }
+        }
+        @keyframes answerLabelFade {
+            0% { transform: translate(-50%, -100%); opacity: 0; }
+            20%, 75% { transform: translate(-50%, -100%); opacity: 1; }
+            100% { transform: translate(-50%, -100%); opacity: 0; }
+        }
         .floating-reward.crit { font-size: 2.0rem; animation: critFlyFast 0.62s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
         @keyframes rewardFlyFast {
             0% { transform: translate(-50%, 0px) scale(0.6); opacity: 0; }
@@ -1130,7 +1174,6 @@
         /* Сам забег — мелкой строкой. Он не награда: эти же числа стояли в верхней
            строке весь забег, и повторять их крупно значит не сказать ничего нового. */
         .win-run { margin-top: 14px; text-align: center; color: #64748b; font-size: 0.76rem; }
-
         .btn-final {
             width: 100%; background: linear-gradient(45deg, #1e1b4b, #4c1d95);
             border: 1px solid var(--royal); text-align: center; padding: 14px; border-radius: 12px; cursor: pointer;
@@ -1271,6 +1314,33 @@
         }
         .btn-win.secondary { background: rgba(255,255,255,0.1); color: var(--text-light); border: 1px solid rgba(255,255,255,0.25); }
         .btn-win:active { transform: scale(0.96); }
+        /* Короткий экран (телефон в браузере, iPhone SE): кнопки «Ещё раз», «На главную»
+           и «Меню» уходили за нижний край. Поджимаем картинку и отступы — всё на экране. */
+        @media (max-height: 760px) {
+            .win-screen { padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+            .win-card { margin-bottom: 8px; }
+            .win-big { font-size: 2.6rem; margin: 0 0 2px; }
+            .win-sub { margin-bottom: 8px; }
+            .win-art svg { width: min(190px, 19vh); height: min(190px, 19vh); }
+            .win-gate { margin-top: 8px; padding: 6px 10px; font-size: 0.76rem; }
+            .win-row { padding: 7px 12px; margin-top: 6px; }
+            .win-run { margin-top: 8px; }
+            .win-actions { margin-top: 10px; }
+            .btn-win { padding: 9px 20px; min-height: 40px; }
+        }
+        /* Совсем короткий (iPhone SE в браузере, ~550 px): ещё теснее. */
+        @media (max-height: 600px) {
+            .win-kicker { font-size: 0.7rem; }
+            .win-big { font-size: 2.1rem; line-height: 1; }
+            .win-sub { margin-bottom: 6px; font-size: 0.74rem; }
+            .win-art svg { width: 15vh; height: 15vh; border-radius: 10px; }
+            .win-gate { margin-top: 6px; padding: 5px 8px; font-size: 0.72rem; line-height: 1.3; }
+            .win-row { padding: 5px 10px; margin-top: 5px; font-size: 0.78rem; }
+            .win-run { margin-top: 6px; }
+            .win-actions { margin-top: 6px; }
+            .btn-win { padding: 7px 16px; min-height: 38px; font-size: 0.95rem; }
+        }
+
 
         /* ===== РАЗБОР ОШИБОК ===== */
         /* Разбор ошибок по причинам — одна строка на причину, с полоской доли. */
@@ -2535,6 +2605,20 @@
             .math-box { padding: 8px; }
             .stats-counter-row { margin-bottom: 6px; }
         }
+        /* Большой экран (айпад, компьютер): карточка с примером была узкой колонкой
+           посреди пустого поля. Шире и крупнее — и числа, и кнопки. Телефоны и низкие
+           экраны (боком) сюда не попадают: у них свои правила выше. */
+        @media (min-width: 768px) and (min-height: 760px) {
+            .math-box { max-width: min(92vw, 680px); padding: 22px; border-radius: 20px; }
+            .stats-counter-row { font-size: 0.9rem; }
+            .stats-counter-row.live-row { font-size: 0.82rem; }
+            .combo-badge { font-size: 0.95rem; padding: 3px 14px; }
+            .timer-bar-container { height: 6px; margin-bottom: 16px; }
+            .math-question { font-size: min(clamp(2.8rem, 6.8vw, 5rem), 9vh); margin-bottom: 18px; }
+            .answers-grid { gap: 16px; }
+            .btn-answer { font-size: min(clamp(1.5rem, 3.6vw, 2.6rem), 5.5vh); min-height: clamp(76px, 10vh, 120px); border-radius: 14px; }
+            .floating-reward.answer-label { font-size: 1.6rem; }
+        }
         /* Ответы в один ряд — только когда экран действительно лежит боком:
            на узком окне той же высоты четыре кнопки сожмутся до нечитаемых. */
         @media (max-height: 620px) and (min-width: 700px) {
@@ -2601,6 +2685,8 @@
         <!-- Язык выбирается до входа: экран логина — первое, что видит человек,
              и другого места спросить у нас просто нет. -->
         <button class="lang-pill" onclick="openLangPicker()">EN</button>
+        <!-- Название — как на заставке: после неё вход был голой формой без имени игры. -->
+        <div class="login-logo" aria-hidden="true"><span>MATH</span><span class="x">X</span></div>
         <h1 class="start-title" style="font-size:clamp(1.15rem, 5vw, 1.6rem);">Вход</h1>
 
         <div style="width:100%; max-width:420px; text-align:center;">
@@ -3775,6 +3861,31 @@
             corner.innerText = configCornerIsMenu ? '☰' : '◀️';
             corner.setAttribute('aria-label', configCornerIsMenu ? t('Меню') : t('Назад'));
         }
+
+        // Следующий шаг выбора — в окно. На телефоне после «Сложение» звёзды и «Начать
+        // миссию» оказывались ниже края экрана, и казалось, что нажатие ничего не
+        // сделало. Теперь экран сам доезжает до того, что выбирать дальше. Только вниз
+        // и только если не видно: уже видимое не дёргаем. Без движения — без плавности.
+        function revealNextConfigStep() {
+            const scr = document.getElementById('configScreen');
+            if (!scr || scr.style.display === 'none') return;
+            const ops = Object.keys(exampleConfig.operations || {});
+            const valid = ops.length > 0 && ops.every(op => exampleConfig.operations[op] !== null);
+            const diff = document.getElementById('difficultyContainer');
+            const start = document.getElementById('btnConfigContinue');
+            const target = valid ? start : (ops.length && diff && diff.offsetParent ? diff : null);
+            if (!target) return;
+            const bottom = target.getBoundingClientRect().bottom + 16;
+            const over = bottom - scr.getBoundingClientRect().bottom;
+            if (over <= 0) return;
+            const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            scr.scrollBy({ top: over, behavior: calm ? 'auto' : 'smooth' });
+        }
+        document.getElementById('restStepScreen').addEventListener('click', (e) => {
+            if (!e.target.closest('.btn-op, .btn-star')) return;
+            // Свои обработчики кнопок к этому моменту уже отработали: выбор записан.
+            requestAnimationFrame(revealNextConfigStep);
+        });
 
         // Особые режимы дробей (Сокращение / В смешанное / В неправильную / Дробь от числа)
         // всегда работают только с положительными числами. Если выбраны "Отрицательные числа" —
@@ -10061,6 +10172,7 @@
         // и разбирать его текст не нужно — а значит, нечему и сломаться, когда в нём
         // поменяют комментарии или добавят поле.
         const MAINTENANCE_RELOAD_MS = 60000;
+        const MAINTENANCE_FIRST_RELOAD_MS = 5000;
 
         function reloadMaintenanceFile() {
             const s = document.createElement('script');
@@ -10088,6 +10200,10 @@
             renderMaintenance();
             setInterval(renderMaintenance, MAINTENANCE_POLL_MS);
             setInterval(reloadMaintenanceFile, MAINTENANCE_RELOAD_MS);
+            // Через несколько секунд после запуска — первый раз из сети. При застрявшей
+            // сети service worker отдаёт файл, подключённый в <head>, из сохранённой копии
+            // (иначе весь запуск ждал бы сеть), и ждать свежий целую минуту незачем.
+            setTimeout(reloadMaintenanceFile, MAINTENANCE_FIRST_RELOAD_MS);
         }
 
         // ===================== ЗАДАНИЯ ДНЯ И НЕДЕЛИ =====================
@@ -14216,7 +14332,9 @@
             refreshSectionLocks();
             renderDailyBar();
             renderConfigTasks();
-            document.getElementById('configScreen').style.display = 'flex';
+            const cfg = document.getElementById('configScreen');
+            cfg.style.display = 'flex';
+            cfg.scrollTop = 0;   // как и после итогов — с начала экрана
         }
 
         // Уход с экрана "Миссия выполнена!" — раньше здесь была одна кнопка "Начать заново",
@@ -14232,7 +14350,11 @@
             refreshSectionLocks();
             renderDailyBar();
             renderConfigTasks();
-            document.getElementById('configScreen').style.display = 'flex';
+            const cfg = document.getElementById('configScreen');
+            cfg.style.display = 'flex';
+            // С начала: ученик прокручивал вниз к «Начать миссию», и без этого главный
+            // экран после миссии открывался с середины — без «Сегодня», серии и меню.
+            cfg.scrollTop = 0;
         }
         function winGoHome() { winLeaveToConfig(); }
         function winGoMenu() { winLeaveToConfig(); openStartMenu(); }
@@ -15734,6 +15856,28 @@
             }
         }
 
+        // Клавиши 1–4 на компьютере: ответ без мыши. Порядок — как кнопки на экране:
+        // 1 и 2 — верхний ряд, 3 и 4 — нижний (или слева направо, если ответы в один ряд).
+        // Только в миссии и только когда ответ можно дать: не в полях ввода, не на паузе,
+        // не под окном или меню (кнопка должна быть видна сверху, а не закрыта чем-то),
+        // и удержание клавиши (автоповтор) второго ответа не даёт.
+        document.addEventListener('keydown', (e) => {
+            if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+            const n = { '1': 0, '2': 1, '3': 2, '4': 3 }[e.key];
+            if (n === undefined) return;
+            const el = e.target;
+            if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+            if (!gameActive || paused || answerLocked) return;
+            const btns = [...document.querySelectorAll('#answersGrid .btn-answer')].filter(b => b.offsetParent && !b.disabled);
+            const btn = btns[n];
+            if (!btn) return;
+            const r = btn.getBoundingClientRect();
+            const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            if (!top || !btn.contains(top)) return;   // кнопку закрывает окно, меню или пауза
+            e.preventDefault();
+            btn.click();
+        });
+
         function checkAnswer(chosen, event) {
             if (!gameActive || paused || answerLocked) return;
 
@@ -15808,7 +15952,7 @@
                 else badge.classList.remove('frenzy');
 
                 playSound('correct');
-                spawnRewardText(t('Верно!'), clickX, clickY, '#22d3ee', false);
+                spawnAnswerLabel(t('Верно!'), clickedBtn, '#22d3ee');
                 buildSparks(12, 'var(--cyan)');
 
                 triggerAnniversaryEffects(correctCount);
@@ -15854,7 +15998,7 @@
 
             if (isUnreducedMatch) {
                 if (clickedBtn) clickedBtn.classList.add('btn-almost');
-                spawnRewardText(t('Почти! Не забудь сократить'), clickX, clickY, '#f59e0b', false);
+                spawnAnswerLabel(t('Почти! Не забудь сократить'), clickedBtn, '#f59e0b');
                 buildSparks(10, '#f59e0b');
                 if (!trainActive) {
                     Progress.recordAnswer(topicKey, 'almost', elapsedMs);
@@ -15882,7 +16026,7 @@
 
                 playSound('wrong');
                 if (clickedBtn) clickedBtn.classList.add('btn-wrong');
-                spawnRewardText(t('Ошибка!'), clickX, clickY, '#f87171', false);
+                spawnAnswerLabel(t('Ошибка!'), clickedBtn, '#f87171');
                 buildSparks(10, '#ef4444');
             }
 
@@ -15937,6 +16081,45 @@
             document.body.appendChild(el);
 
             setTimeout(() => el.remove(), isCrit ? 620 : 509);
+        }
+
+        // «Верно!», «Ошибка!», «Почти!» после ответа. Раньше надпись вылетала из
+        // середины нажатой кнопки и уходила вверх — прямо по числам ответов, а у верхнего
+        // ряда и по самому примеру. Теперь она встаёт в полосу над примером (там, где
+        // значок «Подряд»), над колонкой нажатой кнопки, и только чуть всплывает.
+        // Со значком «Подряд» не сталкивается: если задевает — отодвигается в сторону.
+        function spawnAnswerLabel(txt, btn, color) {
+            const box = document.getElementById('mainMathBox');
+            const q = document.getElementById('mathQuestion');
+            if (!box || !q || !box.offsetParent) { spawnRewardText(txt, window.innerWidth / 2, window.innerHeight / 2, color, false); return; }
+            const boxR = box.getBoundingClientRect();
+            const qTop = q.getBoundingClientRect().top;
+            let x = boxR.left + boxR.width / 2;
+            if (btn) { const r = btn.getBoundingClientRect(); x = r.left + r.width / 2; }
+            const el = document.createElement('div');
+            el.className = 'floating-reward answer-label';
+            el.innerText = txt;
+            el.style.color = color;
+            el.style.maxWidth = `${Math.max(120, boxR.width - 16)}px`;
+            el.style.top = `${qTop - 2}px`;
+            el.style.left = '0px';
+            document.body.appendChild(el);
+            const w = el.offsetWidth;
+            const half = w / 2;
+            const minX = boxR.left + 8 + half, maxX = boxR.right - 8 - half;
+            x = minX > maxX ? boxR.left + boxR.width / 2 : Math.min(Math.max(x, minX), maxX);
+            const badge = document.getElementById('comboBadge');
+            if (badge && badge.offsetParent) {
+                const b = badge.getBoundingClientRect();
+                if (x + half > b.left - 6 && x - half < b.right + 6) {
+                    const leftX = b.left - 8 - half, rightX = b.right + 8 + half;
+                    if (x < b.left + b.width / 2 && leftX >= minX) x = leftX;
+                    else if (rightX <= maxX) x = rightX;
+                    else if (leftX >= minX) x = leftX;
+                }
+            }
+            el.style.left = `${x}px`;
+            setTimeout(() => el.remove(), 560);
         }
 
         class CustomSpark {
