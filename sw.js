@@ -64,11 +64,18 @@ self.addEventListener('install', (event) => {
     );
 });
 
+// Удаляем только СВОИ прежние копии. Адрес github.io общий для всех приложений
+// владельца, и хранилище кешей у них одно на всех: прежнее правило «всё, что не
+// текущая версия» стирало офлайн-копии соседних приложений, и они переставали
+// открываться без интернета. Свои копии за всю историю назывались только
+// kluch-v1 … kluch-v22 с хвостом -shell или -img — по этому образцу и ищем.
+const OWN_CACHE = /^kluch-v\d+-/;
+
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys()
             .then(keys => Promise.all(
-                keys.filter(k => !k.startsWith(VERSION)).map(k => caches.delete(k))
+                keys.filter(k => OWN_CACHE.test(k) && !k.startsWith(VERSION + '-')).map(k => caches.delete(k))
             ))
             .then(() => self.clients.claim())
     );
