@@ -84,7 +84,7 @@ function load(opts) {
         + '\n;globalThis.T = { dailyTasks, weeklyTask, weekStartKey, recentCells,'
         + ' taskAggregate, evalTask, DAILY_TASK_COUNT, roleAdvance, roleRepair, roleReview, roleHomework,'
         + ' roleMedalNear, starFrontier, laggingFrontier, medalCells, isStarDay, openCells, accuracyBefore,'
-        + ' dailyBefore, recentTopicWindow };',
+        + ' dailyBefore, recentTopicWindow, medal, box: globalThis };',
         box, { filename: 'index.html<задания>' });
     return box.T;
 }
@@ -1175,6 +1175,19 @@ test('и в другое действие — на следующую звезд
     const list = snapWorld().dailyTasks(snapshot(0), TODAY, 'ЯР7');
     const other = list.filter(x => x.role === 'explore')[0];
     assert(other && other.cell === 'integer+:add:4', `другое действие: ${show(list)}`);
+});
+
+test('название медали в кавычках языка: «ёлочки», в китайском “…”', () => {
+    // Без LANG (как в этой песочнице) и на русском — «ёлочки», как было всегда.
+    const tier = 1;
+    const plain = T.medal(tier);
+    assert(/«[^»]+»$/.test(plain), `без языка: ${plain}`);
+    T.box.LANG = 'ru';
+    assert(/«[^»]+»$/.test(T.medal(tier)), `ru: ${T.medal(tier)}`);
+    T.box.LANG = 'zh';
+    const zh = T.medal(tier);
+    delete T.box.LANG;
+    assert(/\u201c[^\u201d]+\u201d$/.test(zh) && !/[«»]/.test(zh), `zh: ${zh}`);
 });
 
 console.log(`\nВсего: ${passed + failed}, прошло: ${passed}, упало: ${failed}`);

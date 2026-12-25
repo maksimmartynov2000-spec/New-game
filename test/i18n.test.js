@@ -1,3 +1,4 @@
+const { langContentSource } = require('./app-source');
 // Тесты словарей перевода.
 //
 // Зачем отдельным файлом: словари — это 1400 строк данных, которые никто не читает
@@ -25,7 +26,7 @@ function loadDicts() {
     // и ровно так же, как их берёт само приложение — через window.
     const box = { window: {} };
     vm.createContext(box);
-    vm.runInContext(fs.readFileSync(path.join(ROOT, 'content', 'i18n.js'), 'utf8'),
+    vm.runInContext(langContentSource(),
                     box, { filename: 'content/i18n.js' });
     const TR = box.window.TRANSLATIONS || {};
     const dict = (code) => {
@@ -58,7 +59,8 @@ function assert(cond, msg) { if (!cond) throw new Error(msg || 'не выпол�
 function group(name) { console.log(`\n${name}`); }
 
 const D = loadDicts();
-const LANGS_WITH_DICT = [['fr', D.fr], ['de', D.de]];
+// Все словари, кроме английского (с ним сверяем) и русского (ключ и есть текст).
+const LANGS_WITH_DICT = D.langs.map(l => l.code).filter(c => c !== 'ru' && c !== 'en').map(c => [c, D.all[c]]);
 const enKeys = Object.keys(D.en);
 
 group('Состав словарей');
@@ -203,7 +205,7 @@ test('название не переводится ни на один язык',
     // что на каком-то языке оно тихо станет другим.
     const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const title = (html.match(/<title>([^<]*)<\/title>/) || [])[1];
-    [['fr', D.fr], ['de', D.de], ['en', D.en]].forEach(([lang, dict]) => {
+    Object.keys(D.all).forEach(lang => { const dict = D.all[lang];
         assert(!(title in dict), `название «${title}» попало в словарь ${lang}`);
     });
 });
@@ -222,13 +224,14 @@ test('каждый язык кроме русского ПОДКЛЮЧЁН к с
     });
 });
 
-test('приложение действительно берёт словари из отдельного файла', () => {
+test('приложение действительно берёт словари из файлов языков', () => {
     // Переезд словарей опасен ровно одним: файл подключить забыли, а t() молча отдаёт
     // ключи — интерфейс становится русским для всех, и ни одна проверка выше этого
     // не заметит, потому что сам файл на месте и полон.
     const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-    assert(/<script src="content\/i18n\.js"><\/script>/.test(html),
-        'content/i18n.js не подключён в index.html');
+    assert(/<script src="js\/i18n\.js"><\/script>/.test(html), 'js/i18n.js не подключён в index.html');
+    assert(/'content\/lang\/' \+ c \+ '\.js'/.test(D.script), 'js/i18n.js не подключает файлы языков');
+    D.langs.forEach(l => assert(fs.existsSync(path.join(ROOT, 'content/lang', l.code + '.js')), `нет файла языка ${l.code}`));
     assert(/window\.TRANSLATIONS/.test(D.script),
         'код больше не читает словари из window — переводы никуда не доедут');
 });
@@ -248,39 +251,34 @@ test('у каждого языка заполнены подпись, локал
     });
 });
 
-test('десятичный разделитель: точка только в английском', () => {
+test('десятичный разделитель: точка в английском и китайском, у остальных запятая', () => {
+    // Так пишут в школе: 3,5 — в России, Германии, Франции и Испании; 3.5 — в Британии,
+    // США и Китае.
+    const POINT = ['en', 'en-GB', 'zh'];
     D.langs.forEach(l => {
-        eq(l.comma, l.code !== 'en', `запятая у ${l.code}`);
+        eq(l.comma, !POINT.includes(l.code), `запятая у ${l.code}`);
     });
 });
 
-test('у каждого языка свой флаг из двух букв-регионов', () => {
-    // Флаг в эмодзи — это ДВА символа-указателя региона, а не картинка. Одна буква,
-    // обычный смайлик или пустая строка внешне сойдут за флаг в редакторе, а на
-    // экране дадут квадрат или чужой значок. Проверяем именно устройство символа.
-    const flags = [];
+test('знаки умножения и деления — как в школе этой страны', () => {
+    // ru/de/es пишут «·» и «:», en/fr/zh — «×» и «÷».
+    const DOT = ['ru', 'de', 'es'];
     D.langs.forEach(l => {
-        const cp = [...(l.flag || '')].map(c => c.codePointAt(0));
-        eq(cp.length, 2, `у ${l.code} флаг не из двух символов: «${l.flag}»`);
-        cp.forEach(c => assert(c >= 0x1F1E6 && c <= 0x1F1FF,
-            `у ${l.code} в флаге не буква региона: «${l.flag}»`));
-        flags.push(l.flag);
+        eq(l.mul, DOT.includes(l.code) ? '·' : '×', `умножение у ${l.code}`);
+        eq(l.div, DOT.includes(l.code) ? ':' : '÷', `деление у ${l.code}`);
     });
-    eq(new Set(flags).size, flags.length, 'уникальных флагов');
 });
 
-test('в списке языков флаг стоит РЯДОМ с названием, а не вместо него', () => {
-    // Язык не равен стране, и на Windows флаги не рисуются вовсе. Если название
-    // из строки уберут, на таком экране останется «RU» буквами — и выбрать язык
-    // будет не по чему.
-    const from = D.script.indexOf('function openLangPicker()');
-    const to = D.script.indexOf('function refreshLangButtons()', from);
+test('семь языков, названия — на самом языке, без флагов', () => {
+    // Решение 24.12.2026: язык не равен стране, а на Windows флаги не рисуются вовсе.
+    eq(D.langs.map(l => l.code).join(','), 'ru,en-GB,en,de,fr,es,zh', 'языки и порядок');
+    eq(D.langs.map(l => l.name).join(' | '),
+        'Русский | English (UK) | English (US) | Deutsch | Français | Español | 中文', 'названия');
+    D.langs.forEach(l => assert(!('flag' in l), `у ${l.code} снова флаг`));
+    const from = D.script.indexOf('function buildLangChoice(');
+    const to = D.script.indexOf('function openLangPicker()', from);
     assert(from >= 0 && to > from, 'не найден выбор языка');
-    const src = D.script.slice(from, to);
-    assert(/lang-option-flag'\)\.innerText\s*=\s*l\.flag/.test(src),
-        'в строке списка нет флага языка');
-    assert(/lang-option-name'\)\.innerText\s*=\s*l\.name/.test(src),
-        'из строки списка пропало название языка');
+    assert(/\.name\b/.test(D.script.slice(from, to)), 'в выборе языка нет названия языка');
 });
 
 test('в словарях нет повторяющихся ключей', () => {
@@ -292,18 +290,20 @@ test('в словарях нет повторяющихся ключей', () =>
     // проходила, ничего не проверяя. За это время набралось по шесть повторов на
     // язык, и один был виден: в английском выходе гостя кнопка «Всё равно выйти»
     // говорила по-французски — «Partir quand même».
-    const src = fs.readFileSync(path.join(ROOT, 'content/i18n.js'), 'utf8');
-    const parts = src.split(/\n    (en|fr|de): \{/);
+    // Ищем повторы прямо в тексте файлов: после загрузки в объект их уже не видно.
     const seen = [];
-    for (let i = 1; i < parts.length; i += 2) {
-        const lang = parts[i];
-        seen.push(lang);
-        const keys = [...parts[i + 1].matchAll(/^\s{12}("(?:[^"\\]|\\.)*")\s*:/gm)].map(m => m[1]);
-        assert(keys.length > 500, `[${lang}] ключей ${keys.length} — срез словаря сломался`);
+    D.langs.forEach(l => {
+        if (l.code === 'ru') return;
+        const src = fs.readFileSync(path.join(ROOT, 'content/lang', l.code + '.js'), 'utf8');
+        const from = src.indexOf('    ui: {'), to = src.indexOf('\n    },', from);
+        assert(from >= 0 && to > from, `[${l.code}] не найден словарь ui`);
+        const keys = [...src.slice(from, to).matchAll(/^\s{8}("(?:[^"\\]|\\.)*")\s*:/gm)].map(m => m[1]);
+        assert(keys.length > (l.base ? 20 : 500), `[${l.code}] ключей ${keys.length} — срез словаря сломался`);
         const dup = keys.filter((k, j) => keys.indexOf(k) !== j);
-        eq(dup.join(', '), '', `[${lang}] повторяющиеся ключи`);
-    }
-    eq(seen.join(','), 'en,fr,de', 'нашлись не все словари');
+        eq(dup.join(', '), '', `[${l.code}] повторяющиеся ключи`);
+        seen.push(l.code);
+    });
+    eq(seen.length, 6, 'проверено словарей');
 });
 
 test('выход гостя на каждом языке говорит на этом языке', () => {
@@ -339,7 +339,7 @@ function loadCore(lang) {
     const box = { window: {}, navigator: { language: lang },
                   localStorage: { getItem: () => lang, setItem() {}, removeItem() {} } };
     vm.createContext(box);
-    vm.runInContext(fs.readFileSync(path.join(ROOT, 'content/i18n.js'), 'utf8'), box);
+    vm.runInContext(langContentSource(), box);
     vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/i18n.js'), 'utf8')
         + ';globalThis.__c = { plural, t, tf, LANG };', box);
     return box.__c;

@@ -43,6 +43,8 @@ window.MAINTENANCE = {
         ru: 'Обновляем приложение. Прогресс на месте.',
         en: 'Updating the app. Your progress is safe.',
         fr: 'Mise à jour en cours. Ta progression est conservée.',
-        de: 'Die App wird aktualisiert. Dein Fortschritt bleibt erhalten.'
+        de: 'Die App wird aktualisiert. Dein Fortschritt bleibt erhalten.',
+        es: 'Estamos actualizando la app. Tu progreso está a salvo.',
+        zh: '正在更新应用。你的进度都还在。'
     }
 };

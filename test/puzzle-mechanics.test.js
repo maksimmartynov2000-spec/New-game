@@ -1,3 +1,4 @@
+const { langContentSource } = require('./app-source');
 // МЕХАНИКА ПАЗЛА: раскладка, порядок кусочков, форма замков, вспышка, коллекция,
 // просмотр на весь экран и финал со «склейкой».
 //
@@ -192,7 +193,7 @@ check('первые три рамки — те же ступени, что в л
 check('у рамок нет названий — ни в коде, ни в словаре', () => {
     // «Огонь» и «Радуга» словами звучали как клички. Рамка говорит сама за себя.
     F.PUZZLE_FRAMES.forEach(f => assert(!('name' in f) && !('icon' in f), `у рамки ${f.id} снова название`));
-    const dict = fs.readFileSync(path.join(ROOT, 'content', 'i18n.js'), 'utf8');
+    const dict = langContentSource();
     ['"Огонь"', '"Радуга"', 'Рамка: %1', 'Новая рамка: %1'].forEach(k =>
         assert(dict.indexOf(k) < 0 && SCRIPT.indexOf(k.replace(/"/g, "'")) < 0, `в текстах осталось ${k}`));
 });

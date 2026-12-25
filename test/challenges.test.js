@@ -1,3 +1,4 @@
+const { langContentSource } = require('./app-source');
 // Тесты задач за мастерство.
 //
 // Зачем: это награда за самую дорогую вещь в игре — минимум из трёх лесенок,
@@ -28,7 +29,7 @@ function slice(startMark, endMark, what) {
 function loadContent() {
     const box = { window: {} };
     vm.createContext(box);
-    vm.runInContext(fs.readFileSync(path.join(ROOT, 'content', 'challenges.js'), 'utf8'), box,
+    vm.runInContext(langContentSource(), box,
         { filename: 'content/challenges.js' });
     return box.window.CHALLENGE_CONTENT;
 }

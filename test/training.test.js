@@ -1,3 +1,4 @@
+const { langContentSource } = require('./app-source');
 // Тесты режима обучения: подсказка до ответа и цена, которую за неё платят.
 //
 // Главное, что здесь стережётся, — ОТВЕТЫ С ПОДСКАЗКОЙ НЕ ИДУТ В СТАТИСТИКУ.
@@ -41,7 +42,7 @@ function eq(a, b, msg) { if (a !== b) throw new Error(`${msg || 'не совпа
 function loadPicker() {
     const box = { window: {} };
     vm.createContext(box);
-    vm.runInContext(fs.readFileSync(path.join(ROOT, 'content/hints.js'), 'utf8'), box);
+    vm.runInContext(langContentSource(), box);
     vm.runInContext(
         fs.readFileSync(path.join(ROOT, 'js/topics.js'), 'utf8')
         // structuralClassOf зовёт unitsClass из генератора. Без неё выбор приёма
@@ -97,7 +98,7 @@ function loadWithGenerator() {
         vm.runInContext(SCRIPT.slice(from, to) + ';globalThis.' + name + ' = ' + name + ';', box);
     });
     vm.runInContext('globalThis.LANG = "ru";', box);
-    vm.runInContext(fs.readFileSync(path.join(ROOT, 'content/hints.js'), 'utf8'), box);
+    vm.runInContext(langContentSource(), box);
     return box;
 }
 
@@ -544,7 +545,7 @@ test('тройка без множителей молчит, а не назыв�
 test('приём для трёх множителей есть на всех языках и с тремя подстановками', () => {
     const box = { window: {} };
     vm.createContext(box);
-    vm.runInContext(fs.readFileSync(path.join(ROOT, 'content/hints.js'), 'utf8'), box);
+    vm.runInContext(langContentSource(), box);
     const T = box.window.TRICK_CONTENT;
     ['ru', 'en', 'fr', 'de'].forEach(lang => [0, 1, 2, 3].forEach(n => {
         const tpl = T[lang]['neg:triple' + n];

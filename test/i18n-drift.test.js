@@ -30,9 +30,9 @@ const CODE = CODE_FILES.map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).jo
            + '\n' + inlineScript(HTML);
 
 global.window = {};
-require(path.join(ROOT, 'content/i18n.js'));
+require('vm').runInThisContext(require('./app-source').langContentSource());
 const DICT = global.window.TRANSLATIONS;
-const LANGS = Object.keys(DICT);
+const LANGS = Object.keys(DICT).filter(l => l !== 'ru');   // у русского словаря нет: ключ и есть текст
 
 // Ключи, которые видит ТОЛЬКО репетитор и которые можно не переводить.
 //

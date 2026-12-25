@@ -2526,6 +2526,18 @@
         .lang-option-flag { flex: 0 0 auto; font-size: 1.15rem; line-height: 1; }
         .lang-option-name { flex: 1 1 auto; }
 
+        /* Два выбора: язык интерфейса и язык заданий. Карточки в две колонки: семь языков
+           в столбик заняли бы на телефоне два экрана. */
+        .lang-choice { text-align: left; }
+        .lang-choice-head { color: var(--gold); font-weight: 700; font-size: 0.95rem; margin: 4px 0 6px; }
+        .lang-choice-note { color: #94a3b8; font-size: 0.78rem; line-height: 1.35; margin: -2px 0 8px; }
+        .lang-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+        .lang-grid .lang-option { padding: 10px 11px; font-size: 0.92rem; min-height: 44px; }
+        .lang-grid .lang-option-name { overflow-wrap: anywhere; }
+        .lang-setup-box { width: min(92vw, 420px); margin: 0 auto; }
+        .lang-setup-next { width: 100%; margin-top: 4px; }
+        #appDialogCard .lang-choice { max-height: 62vh; overflow-y: auto; margin-bottom: 10px; }
+
         .toast-wrap {
             position: fixed; z-index: 420; left: 50%; transform: translateX(-50%);
             top: calc(12px + env(safe-area-inset-top));
@@ -2633,17 +2645,12 @@
          Сама решает, когда уйти (не раньше 15 с и конца загрузки); см. splash/splash.js. -->
     <script src="splash/splash.js"></script>
     <script src="vendor/supabase.js"></script>
-    <!-- Тексты парадоксов. Обычный файл данных: если он не загрузился, игра работает
-         как обычно, просто без карточек — см. resolveParadoxes(). -->
-    <script src="content/paradoxes.js"></script>
-    <!-- Подсказки по видам ошибок. Тоже внешний файл: не доехал — игра идёт как раньше,
-         просто молча (см. resolveHints). -->
-    <script src="content/hints.js"></script>
-    <!-- Задачи за мастерство. Внешний файл: не доехал — мастерство просто не даёт
-         карточку, всё остальное работает (см. resolveChallenges). -->
-    <script src="content/challenges.js"></script>
-    <!-- Переводы интерфейса. Не доехал — приложение говорит по-русски, см. t(). -->
-    <script src="content/i18n.js"></script>
+    <!-- Язык и тексты. js/i18n.js решает, какие языки выбраны (интерфейса и заданий), и
+         тут же подключает только их файлы content/lang/<язык>.js — они грузятся до
+         следующих скриптов, как обычные <script src>. Не доехал файл языка — t() отдаёт
+         русский ключ, игра работает; карточки, подсказки и задачи за мастерство просто
+         не показываются (см. resolveParadoxes, resolveHints, resolveChallenges). -->
+    <script src="js/i18n.js"></script>
     <!-- Технические работы. Отдельный файл, чтобы включать их одной правкой одной строки.
          Не доехал — работы считаются выключенными: запереть игру из-за оборвавшейся
          сети хуже, чем пустить играть во время работ. -->
@@ -2651,7 +2658,7 @@
     <!-- Дальше — КОД, вынесенный из index.html. В отличие от content/*.js эти файлы
          обязательны: не доехал любой из них — приложения нет (см. sw.js).
          Порядок не произволен и менять его нельзя:
-           js/i18n.js      — читает словари из content/i18n.js, даёт t() и tf();
+           js/i18n.js      — стоит выше: выбирает языки, грузит их словари, даёт t() и tf();
            js/generator.js — ни от чего не зависит, только встроенные функции;
            js/topics.js    — ключ темы и журнал по дням; подписи через t() при загрузке;
            js/mistakes.js  — зовёт дробную арифметику генератора, а таблицу подписей
@@ -2661,7 +2668,6 @@
            js/progress.js  — самостоятелен, стоит последним просто по смыслу.
          Ни один из этих файлов не смеет трогать DOM при загрузке: они подключены
          в <head>, и <body> в этот момент ещё не существует. -->
-    <script src="js/i18n.js"></script>
     <script src="js/topics.js"></script>
     <script src="js/generator.js"></script>
     <script src="js/mistakes.js"></script>
@@ -2677,6 +2683,17 @@
             <image id="puzzleFullImg" href="" x="0" y="0" width="1000" height="1000"></image>
         </defs>
     </svg>
+
+    <!-- Выбор языков при первом запуске — только у нового игрока (на устройстве нет наших
+         ключей). Оба выбора уже отмечены языком устройства, остаётся нажать «Дальше».
+         Сидит поверх входа. Надписи — из LANG_SETUP_WORDS (js/i18n.js), см. showFirstLangSetup. -->
+    <div class="modal-screen" id="langSetupScreen" style="z-index:230; display:none;">
+        <div class="login-logo" aria-hidden="true"><span>MATH</span><span class="x">X</span></div>
+        <div class="lang-setup-box">
+            <div class="lang-choice" id="langSetupChoice"></div>
+            <button type="button" class="btn-config-continue ready lang-setup-next" id="langSetupNext">Дальше</button>
+        </div>
+    </div>
 
     <!-- Экран входа по коду и паролю: показывается только пока на устройстве нет сохранённого
          входа. Сидит поверх экрана выбора миссии (z-index выше) и блокирует его до входа.
@@ -3724,63 +3741,207 @@
         // отрисовать каждый экран — и первая же забытая строка осталась бы на прежнем
         // языке. Перезагрузка стоит долю секунды и гарантирует, что несоответствий нет.
         // Прогресс при этом не теряется: он лежит в хранилище, а не в памяти страницы.
-        function setLang(next) {
-            const target = LANGS.some(l => l.code === next) ? next : LANGS[0].code;
-            if (target === LANG) return;
-            try { localStorage.setItem(LANG_KEY, target); } catch (e) { /* хранилище недоступно */ }
+        //
+        // Сохраняются ОБА языка сразу: с этого момента знаки действий — по языку заданий
+        // (до первого выбора у прежних игроков они «×» и «÷», см. LEGACY_SIGNS).
+        function saveLangs(ui, task) {
+            const u = langKnown(ui) ? ui : LANG, k = langKnown(task) ? task : u;
+            try {
+                localStorage.setItem(LANG_KEY, u);
+                localStorage.setItem(TASK_LANG_KEY, k);
+            } catch (e) { /* хранилище недоступно */ }
+            return { ui: u, task: k };
+        }
+        function setLangs(ui, task) {
+            if (ui === LANG && task === TASK_LANG) return false;   // ничего не выбрано — ничего не меняем
+            saveLangs(ui, task);
             if (typeof Progress !== 'undefined' && Progress.flush) Progress.flush(true);
             quietReload();
+            return true;
+        }
+        // Прежнее имя: меняет язык интерфейса. Язык заданий, если его ещё не выбирали,
+        // идёт следом — как было до появления двух выборов.
+        function setLang(next) {
+            const ui = langKnown(next) ? next : LANGS[0].code;
+            return setLangs(ui, LEGACY_SIGNS ? ui : TASK_LANG);
         }
 
-        // Нажал — выбрал. Переключатель «туда-обратно» на двух языках ещё сходил за
-        // удобство, но он не говорит, куда переключит, и ломается на третьем языке.
-        function openLangPicker() {
-            return openAppDialog(null, (card, submit) => {
-                // Заголовок нарочно на обоих языках: тот, кто попал не в тот язык,
-                // должен узнать это окно, даже не читая незнакомых слов.
-                dlgHead(card, 'Язык \u00b7 Language', '');
-                const list = document.createElement('div');
-                list.className = 'lang-list';
+        // Два ряда карточек языков: «Язык интерфейса» и «Язык заданий». Нажал — отмечено;
+        // применяется кнопкой внизу. Подписи берутся из LANG_SETUP_WORDS на выбранном в
+        // первом ряду языке: человек, попавший не в тот язык, видит надписи на своём, как
+        // только коснулся его названия.
+        function buildLangChoice(box, state, onChange) {
+            const W = () => LANG_SETUP_WORDS[state.ui] || LANG_SETUP_WORDS.en;
+            const rows = [];
+            ['ui', 'task'].forEach(which => {
+                const head = document.createElement('div');
+                head.className = 'lang-choice-head';
+                const note = document.createElement('div');
+                note.className = 'lang-choice-note';
+                const grid = document.createElement('div');
+                grid.className = 'lang-grid';
+                grid.setAttribute('role', 'radiogroup');
+                grid.dataset.which = which;
                 LANGS.forEach(l => {
                     const btn = document.createElement('button');
                     btn.type = 'button';
-                    btn.className = 'lang-option' + (l.code === LANG ? ' on' : '');
-                    btn.innerHTML = '<span class="lang-option-flag"></span>'
-                                  + '<span class="lang-option-name"></span><span class="lang-option-mark"></span>';
-                    btn.querySelector('.lang-option-flag').innerText = l.flag || '';
+                    btn.className = 'lang-option';
+                    btn.dataset.code = l.code;
+                    btn.setAttribute('role', 'radio');
+                    btn.setAttribute('lang', l.html);
+                    btn.innerHTML = '<span class="lang-option-name"></span><span class="lang-option-mark"></span>';
                     btn.querySelector('.lang-option-name').innerText = l.name;
-                    btn.querySelector('.lang-option-mark').innerText = l.code === LANG ? '\u2713' : '';
-                    btn.addEventListener('click', () => { submit(null); setLang(l.code); });
-                    list.appendChild(btn);
+                    btn.addEventListener('click', () => { state[which] = l.code; paint(); if (onChange) onChange(); });
+                    grid.appendChild(btn);
                 });
-                card.appendChild(list);
+                box.appendChild(head);
+                if (which === 'task') box.appendChild(note);
+                box.appendChild(grid);
+                rows.push({ which, head, note, grid });
+            });
+            function paint() {
+                const w = W();
+                rows.forEach(r => {
+                    r.head.innerText = w[r.which];
+                    r.note.innerText = r.which === 'task' ? w.taskNote : '';
+                    r.grid.setAttribute('aria-label', w[r.which]);
+                    r.grid.querySelectorAll('.lang-option').forEach(b => {
+                        const on = b.dataset.code === state[r.which];
+                        b.classList.toggle('on', on);
+                        b.setAttribute('aria-checked', on ? 'true' : 'false');
+                        b.querySelector('.lang-option-mark').innerText = on ? '\u2713' : '';
+                    });
+                });
+            }
+            paint();
+            return paint;
+        }
+
+        // Нажал — выбрал. Посреди миссии смена языка начинает её заново (страница
+        // перезагружается), поэтому сначала спрашиваем: ответы уже сохранены, а сама
+        // миссия — нет.
+        function openLangPicker() {
+            const state = { ui: LANG, task: TASK_LANG };
+            return openAppDialog(null, (card, submit) => {
+                const title = document.createElement('div');
+                title.className = 'dlg-title';
+                card.appendChild(title);
+                const box = document.createElement('div');
+                box.className = 'lang-choice';
+                card.appendChild(box);
+                const row = document.createElement('div');
+                row.className = 'dlg-actions';
                 const cancel = document.createElement('button');
-                cancel.type = 'button';
-                cancel.className = 'dlg-btn';
-                cancel.style.width = '100%';
-                cancel.innerText = t('Отмена');
+                cancel.type = 'button'; cancel.className = 'dlg-btn';
+                const ok = document.createElement('button');
+                ok.type = 'button'; ok.className = 'dlg-btn primary';
+                row.appendChild(cancel); row.appendChild(ok);
+                card.appendChild(row);
+                const words = () => {
+                    const w = LANG_SETUP_WORDS[state.ui] || LANG_SETUP_WORDS.en;
+                    title.innerText = w.title;
+                    cancel.innerText = w.cancel;
+                    ok.innerText = w.done;
+                };
+                buildLangChoice(box, state, words);
+                words();
                 cancel.addEventListener('click', () => submit(null));
-                card.appendChild(cancel);
+                ok.addEventListener('click', () => submit({ ui: state.ui, task: state.task }));
+            }).then(async (pick) => {
+                if (!pick || (pick.ui === LANG && pick.task === TASK_LANG)) return;
+                if (typeof gameActive !== 'undefined' && gameActive) {
+                    const w = LANG_SETUP_WORDS[pick.ui] || LANG_SETUP_WORDS.en;
+                    const yes = await askConfirm({ title: w.change, text: w.midGame, okText: w.change, cancelText: w.cancel });
+                    if (!yes) return;
+                }
+                setLangs(pick.ui, pick.task);
             });
         }
 
+        // Первый запуск у нового игрока: оба выбора уже отмечены языком устройства,
+        // остаётся нажать «Дальше». У тех, кто играл раньше, этого экрана нет вовсе
+        // (LANG_CHOICE.needSetup ложно: на устройстве есть наши ключи).
+        function showFirstLangSetup() {
+            if (!LANG_CHOICE.needSetup) return false;
+            const scr = document.getElementById('langSetupScreen');
+            if (!scr) return false;
+            const state = { ui: LANG, task: TASK_LANG };
+            const box = document.getElementById('langSetupChoice');
+            const btn = document.getElementById('langSetupNext');
+            box.innerHTML = '';
+            const words = () => {
+                const w = LANG_SETUP_WORDS[state.ui] || LANG_SETUP_WORDS.en;
+                btn.innerText = w.next;
+                scr.setAttribute('lang', (LANGS.find(l => l.code === state.ui) || {}).html || 'en');
+            };
+            buildLangChoice(box, state, words);
+            words();
+            btn.onclick = () => applyFirstLangChoice(state.ui, state.task);
+            scr.style.display = 'flex';
+            return true;
+        }
+        // Язык интерфейса тот, что уже загружен, — применяем без перезагрузки: словари на
+        // месте, а язык заданий нужен только для знаков и задач. Иначе — перезагрузка.
+        function applyFirstLangChoice(ui, task) {
+            const saved = saveLangs(ui, task);
+            const have = langFilesFor(LANG, TASK_LANG);
+            const need = langFilesFor(saved.ui, saved.task);
+            if (saved.ui !== LANG || need.some(f => have.indexOf(f) < 0)) { quietReload(); return; }
+            TASK_LANG = saved.task;
+            LEGACY_SIGNS = false;
+            LANG_CHOICE.needSetup = false;
+            document.getElementById('langSetupScreen').style.display = 'none';
+            refreshLangButtons();
+            watchMathSigns();
+        }
+
         function refreshLangButtons() {
-            const cur = currentLang();
-            // \u041d\u0430 \u043a\u043d\u043e\u043f\u043a\u0435 \u2014 \u0444\u043b\u0430\u0433 \u0442\u0435\u043a\u0443\u0449\u0435\u0433\u043e \u044f\u0437\u044b\u043a\u0430 \u0432\u043c\u0435\u0441\u0442\u043e \u0433\u043b\u043e\u0431\u0443\u0441\u0430: \u0433\u043b\u043e\u0431\u0443\u0441 \u043e\u0434\u0438\u043d\u0430\u043a\u043e\u0432 \u0434\u043b\u044f \u0432\u0441\u0435\u0445
-            // \u0447\u0435\u0442\u044b\u0440\u0451\u0445 \u0438 \u043d\u0435 \u0433\u043e\u0432\u043e\u0440\u0438\u0442 \u043d\u0438\u0447\u0435\u0433\u043e. \u0415\u0441\u043b\u0438 \u0444\u043b\u0430\u0433 \u0448\u0440\u0438\u0444\u0442\u043e\u043c \u043d\u0435 \u043d\u0430\u0440\u0438\u0441\u043e\u0432\u0430\u043d (Windows),
-            // \u043d\u0430 \u0435\u0433\u043e \u043c\u0435\u0441\u0442\u0435 \u0431\u0443\u0434\u0443\u0442 \u0431\u0443\u043a\u0432\u044b \u00abRU\u00bb \u2014 \u043f\u043e\u0434\u043f\u0438\u0441\u044c \u0440\u044f\u0434\u043e\u043c \u0432\u0441\u0451 \u0440\u0430\u0432\u043d\u043e \u043d\u0430\u0437\u044b\u0432\u0430\u0435\u0442 \u044f\u0437\u044b\u043a.
+            const cur = currentLang(), task = taskLang();
+            // Название языка словом, без флага: язык не равен стране. Если языки
+            // интерфейса и заданий разные — оба через косую черту.
+            const both = cur.code === task.code ? cur.name : cur.name + ' / ' + task.name;
             document.querySelectorAll('.lang-toggle').forEach(b => {
-                b.innerHTML = '<span class="lang-toggle-flag"></span> <span></span>';
-                b.querySelector('.lang-toggle-flag').innerText = cur.flag || '\ud83c\udf10';
-                b.querySelectorAll('span')[1].innerText = cur.uiLabel + cur.name;
+                b.innerHTML = '<span class="lang-toggle-flag" aria-hidden="true">\ud83c\udf10</span> <span></span>';
+                b.querySelectorAll('span')[1].innerText = cur.uiLabel + both;
             });
-            // На пилюле — ТЕКУЩИЙ язык, а не тот, куда переключит: она теперь открывает
-            // список, а не меняет язык сама.
+            // На пилюле — ТЕКУЩИЙ язык интерфейса, а не тот, куда переключит.
             document.querySelectorAll('.lang-pill').forEach(b => {
                 b.innerText = cur.short;
-                b.setAttribute('aria-label', 'Язык \u00b7 Language');
+                b.setAttribute('aria-label', (LANG_SETUP_WORDS[LANG] || LANG_SETUP_WORDS.en).title);
             });
         }
+
+        // Знаки действий — по языку заданий (mathView в js/i18n.js). Меняем прямо в тексте
+        // на экране, а не в сотне мест, где собираются примеры, подсказки, разбор и карточки:
+        // забытое место осталось бы со старым знаком. Наблюдатель смотрит только на
+        // добавленный и изменённый текст. Счётчики «×3» помечены data-ops="keep".
+        function refreshMathSigns(root) {
+            if (LEGACY_SIGNS || mathView('×÷') === '×÷' || !root) return;
+            const walk = (node) => {
+                if (node.nodeType === 3) {
+                    const v = node.nodeValue;
+                    if ((v.indexOf('×') > -1 || v.indexOf('÷') > -1)) {
+                        const el = node.parentElement;
+                        if (el && !el.closest('[data-ops="keep"], script, style, textarea')) node.nodeValue = mathView(v);
+                    }
+                    return;
+                }
+                if (node.nodeType !== 1 && node.nodeType !== 11) return;
+                for (let c = node.firstChild; c; c = c.nextSibling) walk(c);
+            };
+            walk(root);
+        }
+        function watchMathSigns() {
+            if (LEGACY_SIGNS || mathView('×÷') === '×÷' || typeof MutationObserver === 'undefined') return;
+            refreshMathSigns(document.body);
+            new MutationObserver(list => {
+                for (const m of list) {
+                    if (m.type === 'characterData') refreshMathSigns(m.target);
+                    else m.addedNodes.forEach(n => refreshMathSigns(n));
+                }
+            }).observe(document.body, { childList: true, subtree: true, characterData: true });
+        }
+
         // ===================== НАСТРОЙКА ГЕНЕРАЦИИ ПРИМЕРОВ =====================
         const OP_LABELS = {
             add: t('➕ Сложение'), sub: t('➖ Вычитание'), mul: t('✖️ Умножение'), div: t('➗ Деление'),
@@ -7632,6 +7793,7 @@
                 const n = document.createElement('span');
                 n.className = 'frame-n';
                 n.innerText = `×${f.from}`;
+                n.dataset.ops = 'keep';   // счётчик повторов, а не знак умножения
                 step.appendChild(sw);
                 step.appendChild(n);
                 wrap.appendChild(step);
@@ -7915,6 +8077,7 @@
                     const rep = document.createElement('div');
                     rep.className = 'collection-times';
                     rep.innerText = `×${times}`;
+                    rep.dataset.ops = 'keep';   // счётчик повторов, а не знак умножения
                     item.appendChild(rep);
                 }
 
@@ -10085,7 +10248,7 @@
             // показываем как есть: если файл однажды напишут второпях по-старому,
             // ученик должен увидеть текст, а не пустоту. Строгость — в проверке.
             const raw = (window.MAINTENANCE || {}).note || '';
-            const note = (typeof raw === 'string') ? raw : (raw[LANG] || raw.ru || '');
+            const note = (typeof raw === 'string') ? raw : (raw[LANG] || raw[langBase(LANG)] || raw.en || raw.ru || '');
             document.getElementById('maintenanceWait').innerText = maintenanceWaitText(left);
             const noteEl = document.getElementById('maintenanceNote');
             noteEl.innerText = note;
@@ -10321,7 +10484,11 @@
         // Бронзу». Заводить ради этого таблицы склонений — пять слов в четырёх языках, и
         // всё ради одной строки. Проще поставить впереди слово «медаль»: оно и склоняется,
         // а название остаётся приложением в кавычках и не меняется вовсе.
-        function medal(tier) { return `${TIER_ICONS[tier]} «${TIER_NAMES[tier]}»`; }
+        // Кавычки «ёлочки» — как было во всех языках; в китайском ёлочек нет, там “…”.
+        function medal(tier) {
+            const q = (typeof LANG !== 'undefined' && LANG === 'zh') ? ['\u201c', '\u201d'] : ['«', '»'];
+            return `${TIER_ICONS[tier]} ${q[0]}${TIER_NAMES[tier]}${q[1]}`;
+        }
 
         // О роде. По-русски нельзя сказать «ты не был» так, чтобы это подошло и мальчику,
         // и девочке, а игрой пользуются и те и другие. Пола мы не спрашиваем и спрашивать
@@ -11680,8 +11847,11 @@
         function resolveChallenges() {
             const all = (typeof window !== 'undefined' && window.CHALLENGE_CONTENT) || null;
             if (!all) return null;
-            const lang = (typeof LANG === 'string' && LANG) || 'ru';
-            return all[lang] || all.ru || null;
+            // Задача за мастерство — целиком на языке ЗАДАНИЙ: условие, ответ и объяснение.
+            // Объяснение говорит о тех же именах, деньгах и словах, что условие (Аня и рубли
+            // по-русски, Lucía и евро по-испански), и с условием на другом языке разошлось бы.
+            const lang = (typeof taskLang === 'function') ? taskLang().code : ((typeof LANG === 'string' && LANG) || 'ru');
+            return all[lang] || all[langBase(lang)] || all.ru || null;
         }
 
         function challengeFor(topicKey, tier) {
@@ -16641,7 +16811,9 @@
         startMaintenanceWatch();
         applyStaticI18n();       // статическая разметка — один раз при загрузке
         refreshLangButtons();
-        document.documentElement.setAttribute('lang', LANG);
+        document.documentElement.setAttribute('lang', currentLang().html);
+        watchMathSigns();        // знаки × и ÷ — по языку заданий
+        showFirstLangSetup();    // новый игрок: выбор языков до входа
         refreshSoundButtons();   // подпись кнопки должна совпадать с тем, что запомнило устройство
         bootCodeScreen();
 
