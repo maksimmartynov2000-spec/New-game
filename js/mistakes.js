@@ -896,14 +896,17 @@ function hintArgs(kind, meta, problem, correct, chosen) {
 
 const isDecObj = (v) => !!(v && typeof v === 'object' && 'intVal' in v && 'dp' in v);
 const isDecProblem = (p) => !!(p && isDecObj(p.d1) && isDecObj(p.d2));
-const hintLang = () => (typeof LANG === 'string' && LANG) || 'ru';
+// Язык подсказки — язык интерфейса; English (UK) берёт таблицы English (US).
+const hintLang = () => { const l = (typeof LANG === 'string' && LANG) || 'ru'; return typeof langBase === 'function' ? langBase(l) : l; };
+// Десятичный знак — по языку ЗАДАНИЙ: числа в подсказке те же, что в примере над ней.
+const hintComma = () => (typeof taskComma === 'function') ? taskComma() : hintLang() !== 'en';
 const decWhole = (d) => Math.floor(d.intVal / Math.pow(10, d.dp));
 
 // Число ровно с dp знаками после запятой: 0,9 → «0,90». Нужно там, где ноль
 // дописывают нарочно; decShow такие нули убирает.
 function decPadded(d, dp) {
     const s = String(d.intVal * Math.pow(10, dp - d.dp)).padStart(dp + 1, '0');
-    const sep = hintLang() === 'en' ? '.' : ',';
+    const sep = hintComma() ? ',' : '.';
     return dp ? `${s.slice(0, s.length - dp)}${sep}${s.slice(s.length - dp)}` : s;
 }
 
@@ -913,15 +916,21 @@ const DEC_PLACE_WORDS = {
     from: { ru: { tenths: ['десятой', 'десятых'], hundredths: ['сотой', 'сотых'] },
             en: { tenths: ['tenth', 'tenths'], hundredths: ['hundredth', 'hundredths'] },
             fr: { tenths: ['dixième', 'dixièmes'], hundredths: ['centième', 'centièmes'] },
-            de: { tenths: ['Zehntel', 'Zehnteln'], hundredths: ['Hundertstel', 'Hundertsteln'] } },
+            de: { tenths: ['Zehntel', 'Zehnteln'], hundredths: ['Hundertstel', 'Hundertsteln'] },
+            es: { tenths: ['décima', 'décimas'], hundredths: ['centésima', 'centésimas'] },
+            zh: { tenths: ['个十分之一', '个十分之一'], hundredths: ['个百分之一', '个百分之一'] } },
     left: { ru: { tenths: ['десятая', 'десятых'], hundredths: ['сотая', 'сотых'] },
             en: { tenths: ['more tenth', 'more tenths'], hundredths: ['more hundredth', 'more hundredths'] },
             fr: { tenths: ['dixième', 'dixièmes'], hundredths: ['centième', 'centièmes'] },
-            de: { tenths: ['Zehntel', 'Zehntel'], hundredths: ['Hundertstel', 'Hundertstel'] } },
+            de: { tenths: ['Zehntel', 'Zehntel'], hundredths: ['Hundertstel', 'Hundertstel'] },
+            es: { tenths: ['décima más', 'décimas más'], hundredths: ['centésima más', 'centésimas más'] },
+            zh: { tenths: ['个十分之一', '个十分之一'], hundredths: ['个百分之一', '个百分之一'] } },
     count: { ru: { tenths: ['десятая', 'десятых'] },
              en: { tenths: ['tenth', 'tenths'] },
              fr: { tenths: ['dixième', 'dixièmes'] },
-             de: { tenths: ['Zehntel', 'Zehntel'] } }
+             de: { tenths: ['Zehntel', 'Zehntel'] },
+             es: { tenths: ['décima', 'décimas'] },
+             zh: { tenths: ['个十分之一', '个十分之一'] } }
 };
 // Единственное число: по-русски 1, 21, 31…; по-французски 0 и 1; иначе только 1.
 function decSingular(n, lang) {
@@ -1161,7 +1170,7 @@ function fracHintReduced(num, den) {
 }
 // «3 раза», «3 times». Но «1 times» по-английски не говорят — только «once».
 function fracTimesPhrase(n) {
-    if (n === 1 && ((typeof LANG === 'string' && LANG) || 'ru') === 'en') return 'once';
+    if (n === 1 && hintLang() === 'en') return 'once';
     return hintCountPhrase('times', n);
 }
 
@@ -1431,11 +1440,11 @@ const HINT_OP_SIGNS = { add: '+', sub: '−', mul: '×', div: '÷' };
 // остальных языках форма одна, но номер подстановки тот же, поэтому шаблоны
 // всех четырёх языков остаются сверяемыми.
 const HINT_COUNT_WORDS = {
-    times: { ru: ['раз', 'раза', 'раз'], en: ['times'], fr: ['fois'], de: ['-mal'] },
-    zeros: { ru: ['ноль', 'нуля', 'нулей'], en: ['zeros'], fr: ['zéros'], de: ['Nullen'] },
+    times: { ru: ['раз', 'раза', 'раз'], en: ['times'], fr: ['fois'], de: ['-mal'], es: ['vez', 'veces'], zh: ['次'] },
+    zeros: { ru: ['ноль', 'нуля', 'нулей'], en: ['zeros'], fr: ['zéros'], de: ['Nullen'], es: ['cero', 'ceros'], zh: ['个零'] },
     // «на 4 равные доли», но «на 5 равных долей». Долей в дроби от числа не меньше двух.
     equalParts: { ru: ['равную долю', 'равные доли', 'равных долей'], en: ['equal parts'],
-                  fr: ['parts égales'], de: ['gleiche Teile'] }
+                  fr: ['parts égales'], de: ['gleiche Teile'], es: ['parte igual', 'partes iguales'], zh: ['等份'] }
 };
 
 // 1, 21, 31 — первая форма; 2–4, 22–24 — вторая; остальное — третья.
@@ -1450,8 +1459,11 @@ function ruPluralIndex(n) {
 function hintCountPhrase(what, n) {
     const table = HINT_COUNT_WORDS[what];
     if (!table) return String(n);
-    const forms = table[(typeof LANG === 'string' && LANG) || 'ru'] || table.ru;
-    const word = forms.length > 1 ? forms[ruPluralIndex(n)] : forms[0];
+    const lang = hintLang();
+    const forms = table[lang] || table.en || table.ru;
+    // Три формы — русское правило; две (испанский) — единственное только при 1.
+    const word = forms.length === 3 ? forms[ruPluralIndex(n)]
+        : forms.length === 2 ? forms[Math.abs(n) === 1 ? 0 : 1] : forms[0];
     // Немецкое «21-mal» пишется слитно, без пробела.
     return word.charAt(0) === '-' ? `${n}${word}` : `${n} ${word}`;
 }

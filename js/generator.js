@@ -2397,8 +2397,8 @@ function decToString(d, wrapNegative = false) {
     return (wrapNegative && isNeg) ? `(${signedStr})` : signedStr;
 }
 
-// Как число видит ученик. В русском, французском и немецком дробную часть отделяет
-// запятая, в английском — точка (то же правило, что у num() в js/i18n.js). До этой
+// Как число видит ученик. В русском, французском, немецком и испанском дробную часть
+// отделяет запятая, в английском и китайском — точка (то же правило, что у num() в js/i18n.js). До этой
 // правки игра на всех языках писала «5.2», а подсказки и задачи за мастерство — «5,2»,
 // и поверх примера с точкой всплывала подсказка с запятой.
 //
@@ -2406,7 +2406,9 @@ function decToString(d, wrapNegative = false) {
 // идёт только decShow; ключи ответов и проверка от вида не зависят.
 function decShow(d, wrapNegative = false) {
     const s = decToString(d, wrapNegative);
-    const comma = (typeof currentLang === 'function') ? !!currentLang().comma
+    // Десятичный знак — по языку заданий (taskComma в js/i18n.js).
+    const comma = (typeof taskComma === 'function') ? taskComma()
+        : (typeof currentLang === 'function') ? !!currentLang().comma
         : !(typeof LANG === 'string' && LANG === 'en');
     const shown = comma ? s.replace('.', ',') : s;
     return (typeof showMinus === 'function') ? showMinus(shown) : shown;

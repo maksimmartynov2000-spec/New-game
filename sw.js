@@ -32,7 +32,7 @@
 
 // Версия сменена вместе с переводом картинок в WebP: старые PNG лежали в кеше
 // картинок под этими же именами, и без смены версии они остались бы там навсегда.
-const VERSION = 'kluch-v22';
+const VERSION = 'kluch-v23';
 const SHELL_CACHE = `${VERSION}-shell`;
 const IMAGE_CACHE = `${VERSION}-img`;
 
@@ -52,10 +52,15 @@ const SHELL_ASSETS = [
     './js/mistakes.js',
     './js/charts.js',
     './js/progress.js',
-    './content/paradoxes.js',
-    './content/hints.js',
-    './content/challenges.js',
-    './content/i18n.js',
+    // Все семь языков, хотя страница грузит только выбранные (js/i18n.js): копия на
+    // устройстве докачивает остальные в фоне, и без сети открывается любой язык.
+    './content/lang/ru.js',
+    './content/lang/en.js',
+    './content/lang/en-GB.js',
+    './content/lang/de.js',
+    './content/lang/fr.js',
+    './content/lang/es.js',
+    './content/lang/zh.js',
     './content/maintenance.js',
     './icons/icon-192.png',
     './icons/icon-512.png',
@@ -73,6 +78,7 @@ const SNAP_PREFIX = `${VERSION}-shell-`;
 const DONE = './__complete';
 const SHELL_URLS = SHELL_ASSETS.map(u => new URL(u, self.location).href);
 const SHELL_SET = new Set(SHELL_URLS);
+const LANG_FILE = /\/content\/lang\/[^/]+\.js$/;
 const PAGE_URL = new URL('./index.html', self.location).href;
 const ROOT_URL = new URL('./', self.location).href;
 
@@ -150,7 +156,8 @@ async function stagePut(name, url, res) {
     if (url === PAGE_URL || url === ROOT_URL) await cache.put(url === PAGE_URL ? ROOT_URL : PAGE_URL, (await cache.match(url)).clone());
     const have = new Set((await cache.keys()).map(r => r.url));
     // Страница почти собрана — докачиваем остальное и запечатываем.
-    if (!st.sealing && have.has(PAGE_URL) && SHELL_URLS.filter(u => !have.has(u)).length <= 6) {
+    // Файлы языков не считаем: страница грузит только выбранные, остальные докачиваются здесь же.
+    if (!st.sealing && have.has(PAGE_URL) && SHELL_URLS.filter(u => !have.has(u) && !LANG_FILE.test(u)).length <= 6) {
         st.sealing = (async () => {
             await new Promise(r => setTimeout(r, 1500));   // дать странице дозапросить своё
             const left = SHELL_URLS.filter(u => !have.has(u));

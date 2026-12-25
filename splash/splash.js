@@ -35,16 +35,36 @@
     var TAP_AT = Math.min(7000, MS * 0.47);          // название проявляется к ~7-й секунде
     var NSC = 6, LAST_KEY = 'mathx-splash-scene';
 
-    // ---------- язык (то же правило, что в js/i18n.js) ----------
-    var LANG = 'en';
+    // ---------- язык (то же правило, что в js/i18n.js: chooseLangs) ----------
+    // Заставка грузится раньше js/i18n.js, поэтому правило повторено здесь; что они
+    // совпадают, сверяет test/lang7.test.js. Подписи — на языке интерфейса, десятичный
+    // знак и знаки действий — по языку заданий (пока его не выбирали — «×» и «÷»).
+    var LANG = 'en', TASK = null, OLD_SIGNS = false;
     (function () {
-        var known = { ru: 1, en: 1, fr: 1, de: 1 }, saved = null;
-        try { saved = localStorage.getItem('mathCitadelLang_v1'); } catch (e) { /* нет хранилища */ }
-        if (known[saved]) { LANG = saved; return; }
-        var nav = (navigator.language || 'ru').toLowerCase().slice(0, 2);
-        LANG = known[nav] ? nav : 'en';
+        var known = { ru: 1, 'en-GB': 1, en: 1, de: 1, fr: 1, es: 1, zh: 1 }, saved = null, task = null, old = false, i, k;
+        try {
+            saved = localStorage.getItem('mathCitadelLang_v1');
+            task = localStorage.getItem('mathCitadelTaskLang_v1');
+            for (i = 0; i < localStorage.length; i++) { k = localStorage.key(i) || ''; if (/^(mathCitadel|kluch|sb-)/.test(k)) old = true; }
+        } catch (e) { /* нет хранилища */ }
+        if (known[saved]) LANG = saved;
+        else if (old) {
+            var c = (navigator.language || 'ru').toLowerCase().slice(0, 2);
+            LANG = { ru: 1, en: 1, fr: 1, de: 1 }[c] ? c : 'en';
+        } else {
+            var list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
+            LANG = 'en-GB';
+            for (i = 0; i < list.length; i++) {
+                var l = String(list[i] || '').toLowerCase().replace(/_/g, '-'), b = l.split('-')[0];
+                if (b === 'en') { LANG = /^en(-[a-z]{4})?-us\b/.test(l) ? 'en' : 'en-GB'; break; }
+                if ({ ru: 1, de: 1, fr: 1, es: 1, zh: 1 }[b]) { LANG = b; break; }
+            }
+        }
+        if (known[task]) TASK = task; else { TASK = LANG; OLD_SIGNS = true; }
     })();
-    var COMMA = LANG === 'en' ? '.' : ',';
+    var SIGNS = OLD_SIGNS || !{ ru: 1, de: 1, es: 1 }[TASK] ? null : ['·', ':'];
+    var ops = function (s) { return SIGNS ? String(s).replace(/×/g, SIGNS[0]).replace(/÷/g, SIGNS[1]) : s; };
+    var COMMA = { en: 1, 'en-GB': 1, zh: 1 }[TASK] ? '.' : ',';
 
     var TX = {
         ru: { eyebrow: 'Математические испытания', tap: 'Коснитесь, чтобы начать', aria: 'Math X — загрузка', wait: 'Ещё чуть-чуть',
@@ -61,6 +81,20 @@
                   ['1★ — first steps', '2★ and 3★ — surer and faster', '4★ — almost a master', '5★ — master!', 'Diamond and legend await'],
                   ['Finding the pieces', 'Edges first', 'Filling the middle', 'The last piece', 'Added to the collection'],
                   ['Lighting up the times table', 'Squares: 1, 4, 9, 16…', '2 × 9, 3 × 8, 4 × 7…', 'Every star is a sum', 'The table shines']] },
+        es: { eyebrow: 'Retos de cálculo', tap: 'Toca para empezar', aria: 'Math X — cargando', wait: 'Casi listo',
+              s: [['Llenamos el cohete de operaciones', 'Revisión: 7 × 8 = 56 ✓', 'Ganamos altura', 'Entramos en órbita', '¡Despegamos!'],
+                  ['Los positivos, en órbita', 'Los negativos: bajo cero', 'Los decimales: tras la coma', 'Las fracciones: en partes', 'Los cuatro mundos, conectados'],
+                  ['Trazamos la recta numérica', 'Menos cinco, menos cuatro…', 'Pasamos por el cero', '−3 + 5 = 2', 'La recta está lista'],
+                  ['1★: los primeros pasos', '2★ y 3★: más seguro y más rápido', '4★: casi maestría', '5★: ¡maestría!', 'Te esperan el diamante y la leyenda'],
+                  ['Buscamos las piezas', 'Primero, los bordes', 'Llenamos el centro', 'La última pieza', 'Ya está en la colección'],
+                  ['Encendemos la tabla de multiplicar', 'Cuadrados: 1, 4, 9, 16…', '2 × 9, 3 × 8, 4 × 7…', 'Cada estrella es una operación', 'La tabla brilla']] },
+        zh: { eyebrow: '数学挑战', tap: '轻触开始', aria: 'Math X — 正在加载', wait: '马上就好',
+              s: [['给火箭加满算式', '系统检查：7 × 8 = 56 ✓', '正在升高', '进入轨道', '出发！'],
+                  ['正数进入轨道', '负数：零下', '小数：小数点后面', '分数：平均分成几份', '四个世界全部连通'],
+                  ['画出数轴', '负五，负四……', '越过零', '−3 + 5 = 2', '数轴画好了'],
+                  ['1★：起步', '2★和3★：更稳更快', '4★：快成高手了', '5★：高手！', '钻石和传奇在等你'],
+                  ['寻找拼图块', '先拼边缘', '再拼中间', '最后一块', '已放进收藏'],
+                  ['点亮乘法表', '平方数：1、4、9、16……', '2 × 9，3 × 8，4 × 7……', '每颗星都是一道算式', '乘法表闪闪发光']] },
         fr: { eyebrow: 'Défis de calcul', tap: 'Touchez pour commencer', aria: 'Math X — chargement', wait: 'Presque prêt',
               s: [['On remplit la fusée de calculs', 'Vérification : 7 × 8 = 56 ✓', 'On prend de l’altitude', 'Mise en orbite', 'C’est parti !'],
                   ['Les positifs en orbite', 'Les négatifs : sous zéro', 'Les décimaux : après la virgule', 'Les fractions : partager en parts', 'Les quatre mondes sont connectés'],
@@ -76,7 +110,10 @@
                   ['Wir suchen die Teile', 'Zuerst die Ränder', 'Die Mitte füllen', 'Das letzte Teil', 'In der Sammlung'],
                   ['Das Einmaleins leuchtet auf', 'Quadrate: 1, 4, 9, 16…', '2 × 9, 3 × 8, 4 × 7…', 'Jeder Stern ist eine Aufgabe', 'Die Tabelle strahlt']] }
     };
-    var T = TX[LANG];
+    // English (UK) — британская запись: «Fuelling». English (US) — «Fueling».
+    TX['en-GB'] = TX.en;
+    TX.en = JSON.parse(JSON.stringify(TX.en).replace('Fuelling', 'Fueling'));
+    var T = TX[LANG] || TX['en-GB'];
 
     // ---------- какая сцена ----------
     var k, w = /[?&]scene=(\d+)/.exec(search);
@@ -466,12 +503,12 @@
     el.setAttribute('data-scene', String(k + 1));
     el.style.setProperty('--dur', MS + 'ms');
     el.style.setProperty('--step', stepMs.toFixed(0) + 'ms');
-    el.innerHTML = '<div class="mxs-sky">' + sky + '</div><div class="mxs-in">' +
+    el.innerHTML = ops('<div class="mxs-sky">' + sky + '</div><div class="mxs-in">' +
         '<div class="mxs-eyebrow">' + T.eyebrow + '</div>' +
         '<div class="mxs-stage"><div class="mxs-sc">' + scene.html + '</div></div>' +
         '<div class="mxs-title"><span>MATH</span><span class="x">X</span></div>' +
         '<div class="mxs-load"><div class="mxs-bar"><i></i>' + turtle + '</div><div class="mxs-steps">' + steps + '</div></div>' +
-        '</div><div class="mxs-tap">' + T.tap + '</div>';
+        '</div><div class="mxs-tap">' + T.tap + '</div>');
     root.classList.add('mxs-on');
     root.appendChild(el);
 
