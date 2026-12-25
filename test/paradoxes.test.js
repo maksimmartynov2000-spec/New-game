@@ -1,3 +1,4 @@
+const { langContentSource } = require('./app-source');
 // Тесты карточек парадоксов.
 //
 // Зачем отдельным файлом: тексты переехали в content/paradoxes.js, и с этого момента
@@ -19,7 +20,7 @@ const SCRIPT = HTML.match(/<script>([\s\S]*)<\/script>/)[1];
 function loadWindow() {
     const box = { window: {} };
     vm.createContext(box);
-    vm.runInContext(fs.readFileSync(path.join(ROOT, 'content', 'paradoxes.js'), 'utf8'), box,
+    vm.runInContext(langContentSource(), box,
         { filename: 'content/paradoxes.js' });
     return box.window;
 }
@@ -225,7 +226,8 @@ test('вопрос «проверь» действительно вопрос', 
 
 test('ответ не бывает пустым и не повторяет вопрос дословно', () => {
     each((px, lang) => {
-        assert(px.answer.length >= 20, `[${lang}] ответ у «${px.name}» слишком короткий`);
+        // Китайский плотнее: один знак — слово, поэтому порог в знаках у него свой.
+        assert(px.answer.length >= (lang === 'zh' ? 8 : 20), `[${lang}] ответ у «${px.name}» слишком короткий`);
         assert(px.answer.trim() !== px.probe.trim(), `[${lang}] ответ у «${px.name}» повторяет вопрос`);
     });
 });
@@ -456,16 +458,19 @@ test('язык, которого нет, и у репетитора откаты
     const demo = {};
     LANGS.forEach(lang => { demo[lang] = { 0: CONTENT[lang][19] }; });
     const box = loadResolver({ PARADOX_CONTENT: CONTENT, PARADOX_PREVIEW: demo },
-                             { seesPuzzlePreview: () => true, LANG: 'es' });
-    eq(box.R()[0].name, RU[19].name, 'испанского нет — новая карточка по-русски');
+                             { seesPuzzlePreview: () => true, LANG: 'xx' });
+    eq(box.R()[0].name, RU[19].name, 'такого языка нет — новая карточка по-русски');
     eq(box.R()[5].name, RU[5].name, 'и прежняя — по-русски');
 });
 
 group('Связь с приложением');
 
 test('файл с текстами подключён в index.html', () => {
-    assert(/<script src="content\/paradoxes\.js"><\/script>/.test(HTML),
-        'content/paradoxes.js не подключён — карточек не будет');
+    // С 25.12.2026 тексты лежат по языкам в content/lang/<язык>.js, и подключает их
+    // js/i18n.js (только выбранные языки). Проверяем, что ядро подключено и знает путь.
+    assert(/<script src="js\/i18n\.js"><\/script>/.test(HTML), 'js/i18n.js не подключён — карточек не будет');
+    assert(/'content\/lang\/' \+ c \+ '\.js'/.test(fs.readFileSync(path.join(ROOT, 'js/i18n.js'), 'utf8')),
+        'js/i18n.js не подключает файлы языков');
 });
 
 test('текстов больше нет внутри index.html', () => {
@@ -491,8 +496,8 @@ test('каждый язык отдаёт свои тексты', () => {
 
 test('язык, которого нет, откатывается на русский', () => {
     const box = loadResolver({ PARADOX_CONTENT: CONTENT });
-    box.LANG = 'es';
-    eq(box.R()[0].name, RU[0].name, 'испанского нет — должен показаться русский');
+    box.LANG = 'xx';
+    eq(box.R()[0].name, RU[0].name, 'такого языка нет — должен показаться русский');
 });
 
 test('русский берётся, когда язык русский', () => {

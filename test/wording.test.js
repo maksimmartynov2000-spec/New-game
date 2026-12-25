@@ -1,3 +1,4 @@
+const { langContentSource } = require('./app-source');
 // Тесты языка, на котором приложение разговаривает с УЧЕНИКОМ.
 //
 // Зачем: у приложения два собеседника с разными словарями. Репетитор понимает «ступень
@@ -43,8 +44,17 @@ const CODE = CODE_FILES.map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).jo
 // Файлы содержимого — это тоже речь к ученику, только данными, а не кодом: подсказки
 // после ошибки, парадоксы, задачи за мастерство. Строки там не идут через t(), поэтому
 // studentStrings() их не видит, и род в них жил незамеченным дольше всего.
-const CONTENT = ['content/hints.js', 'content/paradoxes.js', 'content/challenges.js']
-    .map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
+// С 25.12.2026 всё это лежит по языкам в content/lang/<язык>.js вместе со словарём
+// интерфейса; словарь проверяется ниже отдельно (его ключи — русские строки для
+// репетитора тоже), поэтому здесь — только подсказки, карточки и задачи.
+const CONTENT = (() => {
+    const box = { window: {} };
+    require('vm').createContext(box);
+    require('vm').runInContext(langContentSource(), box);
+    const W = box.window;
+    return Object.keys(W.MX_LANG_PACKS).map(L => JSON.stringify(
+        [W.HINT_CONTENT[L], W.TRICK_CONTENT[L], W.PARADOX_CONTENT[L], W.CHALLENGE_CONTENT[L], W.PARADOX_PREVIEW[L]], null, 1)).join('\n');
+})();
 
 // Экраны репетитора остаются русскими и своими словами — они и не переводятся.
 // Отделяем их по признаку: строки внутри t()/tf() показываются всем, включая ученика.
@@ -161,22 +171,23 @@ test('в подсказках нет мужского рода вовсе', () =
     // ошибся, — подлежащее в ней опущено и это всегда ученик. Общая проверка ищет
     // явное «ты …л» и потому пропустила «Ответ рядом — значит СЧИТАЛ верно»:
     // «ты» там не было, а мужской род был, и его читали две девочки.
-    const HINTS = fs.readFileSync(path.join(ROOT, 'content', 'hints.js'), 'utf8');
+    const box = { window: {} };
+    require('vm').createContext(box);
+    require('vm').runInContext(langContentSource(['ru']), box);
     const VERBS = 'считал|посчитал|решал|решил|сложил|вычел|умножил|разделил|поделил'
         + '|перепутал|забыл|потерял|пропустил|ошибся|промахнулся|выбрал|взял|нашёл'
         + '|занял|перенёс|сократил|проверил|сделал|успел|начал|дошёл|смог';
     const re = new RegExp('(?<![а-яё])(?:' + VERBS + ')(?![а-яё])', 'i');
     const bad = [];
     // Ключи пропускаем: коды видов ошибок («перепутал действие:add») лежат в базе,
-    // ученику не показываются и переименованы быть не могут. Отличаются тем, что
-    // за ключом идёт двоеточие.
-    const vals = /'((?:\\.|[^'\\])*)'(\s*:)?/g;
-    let m;
-    while ((m = vals.exec(HINTS))) {
-        if (m[2]) continue;
-        const hit = m[1].match(re);
-        if (hit) bad.push(`«${hit[0]}» в «${m[1].slice(0, 50)}»`);
-    }
+    // ученику не показываются и переименованы быть не могут. Смотрим только значения.
+    const walk = (v) => {
+        if (typeof v === 'string') { const hit = v.match(re); if (hit) bad.push(`«${hit[0]}» в «${v.slice(0, 50)}»`); }
+        else if (v && typeof v === 'object') Object.keys(v).forEach(k => walk(v[k]));
+    };
+    walk(box.window.HINT_CONTENT.ru);
+    walk(box.window.TRICK_CONTENT.ru);
+    assert(Object.keys(box.window.HINT_CONTENT.ru).length > 50, 'подсказки не загрузились — проверять нечего');
     assert(bad.length === 0, bad.join('; '));
 });
 
@@ -186,7 +197,7 @@ test('в крючках парадоксов нет мужского рода', 
     // подлежащее в нём опущено: «Отрезал дольку, съел» девочка прочитает про себя
     // в мужском роде. Я сам занёс туда такую строчку и поймал только перечитыванием.
     const box = { window: {} };
-    vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'content', 'paradoxes.js'), 'utf8'), box);
+    vm.runInNewContext(langContentSource(), box);
     const VERBS = 'отрезал|съел|считал|посчитал|решал|решил|сложил|вычел|умножил|разделил'
         + '|поделил|перепутал|забыл|потерял|пропустил|ошибся|промахнулся|выбрал|взял'
         + '|нашёл|занял|сделал|успел|начал|добавил|представил|повторил';
@@ -274,7 +285,7 @@ group('Как называется то, что собирают');
 // А в восьми строках жила «картинка», и ребёнок видел два названия одной вещи —
 // вплоть до вкладки «Картинки» внутри «Коллекции пазлов». Нашёл Максим.
 global.window = {};
-require(path.join(ROOT, 'content/i18n.js'));
+require('vm').runInThisContext(langContentSource());
 const DICT = global.window.TRANSLATIONS;
 
 test('собранное называется пазлом, а не картинкой', () => {

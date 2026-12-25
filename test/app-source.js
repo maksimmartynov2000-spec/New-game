@@ -41,10 +41,30 @@ function i18nHelpers() {
         if (from < 0 || to < 0) throw new Error(`в js/i18n.js не найдено: ${a}`);
         return src.slice(from, to);
     };
+    // Язык заданий по умолчанию — тот же, что интерфейса, знаки — прежние «×» и «÷»:
+    // так песочница ведёт себя ровно как игра до выбора языков.
     return 'var LANG = (typeof LANG === "undefined") ? "ru" : LANG;\n'
-        + pick('const LANGS = [', '// Словари лежат').replace('const LANGS', 'var LANGS')
-        + pick('function plural(', '// Разделитель дробной части')
-        + src.slice(src.indexOf('function num('));
+        + 'var TASK_LANG = (typeof TASK_LANG === "undefined") ? LANG : TASK_LANG;\n'
+        + 'var LEGACY_SIGNS = (typeof LEGACY_SIGNS === "undefined") ? true : LEGACY_SIGNS;\n'
+        + pick('const LANGS = [', 'const LANG_KEY').replace('const LANGS', 'var LANGS')
+        + pick('function langBase(', '// Язык устройства')
+        + pick('function plural(', '// Слова экрана выбора');
 }
 
-module.exports = { ROOT, CODE_FILES, appScript, inlineScript, i18nHelpers };
+// Все тексты игры (content/lang/*.js) — для песочниц, которым нужны прежние таблицы
+// TRANSLATIONS, CHALLENGE_CONTENT, HINT_CONTENT, TRICK_CONTENT, PARADOX_CONTENT и
+// PARADOX_PREVIEW. Файлы языков зовут MX_ADD_LANG из js/i18n.js — берём её оттуда же,
+// настоящую. Порядок важен: en раньше en-GB (тот хранит только отличия).
+const LANG_IDS = ['ru', 'en', 'en-GB', 'de', 'fr', 'es', 'zh'];
+function langContentSource(ids) {
+    const src = fs.readFileSync(path.join(ROOT, 'js', 'i18n.js'), 'utf8');
+    const from = src.indexOf('function mergeLangPart('), to = src.indexOf('// Какие файлы языков нужны');
+    if (from < 0 || to < 0) throw new Error('в js/i18n.js не найдены MX_ADD_LANG и mergeLangPart');
+    const list = ids || LANG_IDS;
+    return "(function () { ['TRANSLATIONS', 'CHALLENGE_CONTENT', 'HINT_CONTENT', 'TRICK_CONTENT', 'PARADOX_CONTENT', 'PARADOX_PREVIEW', 'MX_LANG_PACKS']"
+        + ".forEach(function (k) { if (!window[k]) window[k] = {}; }); })();\n"
+        + src.slice(from, to) + '\n'
+        + list.map(id => fs.readFileSync(path.join(ROOT, 'content', 'lang', id + '.js'), 'utf8')).join('\n');
+}
+
+module.exports = { ROOT, CODE_FILES, appScript, inlineScript, i18nHelpers, langContentSource, LANG_IDS };

@@ -2411,7 +2411,7 @@ MX_ADD_LANG('es', {
             "review": "El número está bien, el signo no. Los signos son iguales, así que el signo no cambia: es el mismo que el de %1. No hace falta volver a calcular: basta con poner el signo."
         },
         "ошибся в знаке:addDiff": {
-            "game": "El número está bien, el signo no. Signos distintos: el de %1, más lejos del cero.",
+            "game": "El número está bien, el signo no. Signos distintos: el de %1 (más lejos del 0).",
             "review": "El número está bien, el signo no. Cuando los signos son distintos, el signo es el de %1, que está más lejos del cero. No hace falta volver a calcular: basta con poner el signo."
         },
         "ошибся в знаке:mulSame": {
@@ -2447,7 +2447,7 @@ MX_ADD_LANG('es', {
             "review": "Fallan el signo y el número. Cuenta los signos menos: dos dan más; uno o tres dan menos. Y vuelve a calcular el número como si no hubiera signos menos."
         },
         "спутал модули:diffPlus": {
-            "game": "Signos distintos: a %1 réstale %2; el signo, el del número de mayor valor absoluto.",
+            "game": "Signos distintos: %1 menos %2, con el signo del de mayor valor absoluto.",
             "review": "Fíjate en los signos. Iguales: se suman los valores absolutos; distintos: al mayor se le resta el menor. En %3 los signos son distintos: a %1 le restamos %2, y el signo es el del número de mayor valor absoluto."
         },
         "спутал модули:diffMinus": {
@@ -2535,11 +2535,11 @@ MX_ADD_LANG('es', {
             "review": "Has elegido %1 y la respuesta es %2: muy cerca. No es que no sepas, es un despiste al contar: un paso se perdió o se contó dos veces. Ayuda contar el último paso en voz alta: así no se pierde."
         },
         "сложил знаменатели:fracSameAdd": {
-            "game": "El denominador es el tamaño de las partes y no cambia. Suma solo los numeradores: %1 + %2.",
+            "game": "El denominador (tamaño de las partes) no cambia. Suma los numeradores: %1 + %2.",
             "review": "%1 + %2: las partes son del mismo tamaño, así que solo se suman los numeradores: %3 + %4 = %5, y el denominador sigue siendo %6: sale %7. El denominador indica en cuántas partes se dividió la unidad, y al sumar no cambia."
         },
         "сложил знаменатели:fracSameSub": {
-            "game": "El denominador es el tamaño de las partes y no cambia. Resta solo los numeradores: %1 − %2.",
+            "game": "El denominador (tamaño de las partes) no cambia. Resta los numeradores: %1 − %2.",
             "review": "%1 − %2: las partes son del mismo tamaño, así que solo se restan los numeradores: %3 − %4 = %5, y el denominador sigue siendo %6: sale %7. Si restas también los denominadores, %6 − %6 = 0: las partes desaparecen del todo y queda solo %5."
         },
         "сложил знаменатели:fracDiffAdd": {
@@ -2551,7 +2551,7 @@ MX_ADD_LANG('es', {
             "review": "%1 − %2: los denominadores son distintos, las partes son de distinto tamaño y no se pueden restar «a lo bruto». Primero, el denominador común %3: %4, y %5 − %6 = %7."
         },
         "сложил знаменатели:mul": {
-            "game": "Las fracciones se multiplican así: numerador por numerador y denominador por denominador.",
+            "game": "Se multiplica numerador por numerador y denominador por denominador.",
             "review": "%1 × %2: multiplicamos los numeradores, %3, y también los denominadores, %4: sale %5. Al multiplicar no hay nada que sumar: %6 es lo que sale si sumas numeradores y denominadores."
         },
         "перевёл не обе дроби": {

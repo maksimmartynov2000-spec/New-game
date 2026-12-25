@@ -1,3 +1,4 @@
+const { langContentSource } = require('./app-source');
 // ВКЛАДКА «ЗАДАЧИ» В КОЛЛЕКЦИИ — заработанные задачи за мастерство в одном месте.
 // В живом браузере, с подставным сервером.
 //
@@ -33,7 +34,7 @@ function finish() {
 // Тексты задач берём из самого файла содержимого: проверяем, что на экране именно они.
 const box = { window: {} };
 vm.createContext(box);
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'content', 'challenges.js'), 'utf8'), box);
+vm.runInContext(langContentSource(), box);
 const CONTENT = box.window.CHALLENGE_CONTENT;
 
 let chromium;

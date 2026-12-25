@@ -1,3 +1,4 @@
+const { langContentSource } = require('./app-source');
 // Тесты подсказок по ошибкам.
 //
 // Зачем: это первая правка, которая живёт В ПУТИ ОТВЕТА на пример — самом горячем
@@ -44,7 +45,7 @@ function sliceM(startMark, endMark, what) {
 function loadContent() {
     const box = { window: {} };
     vm.createContext(box);
-    vm.runInContext(fs.readFileSync(path.join(ROOT, 'content', 'hints.js'), 'utf8'), box,
+    vm.runInContext(langContentSource(), box,
         { filename: 'content/hints.js' });
     return box.window.HINT_CONTENT;
 }
@@ -1032,7 +1033,7 @@ test('дроби: строка примера и выбранного ответ
     // Карточка в игре получает и задание: без него «выбрано» у смешанных чисел было бы дробью.
     assert(/chosen: hintChosenLine\(chosen, currentProblemMeta\)/.test(SCRIPT), 'в игре hintChosenLine зовётся без задания');
     // Строка «от» переведена на все языки.
-    const I18N = fs.readFileSync(path.join(ROOT, 'content', 'i18n.js'), 'utf8');
+    const I18N = langContentSource();
     ['"%1 от %2 = %3": "%1 of %2 = %3"', '"%1 от %2 = %3": "%1 de %2 = %3"', '"%1 от %2 = %3": "%1 von %2 = %3"']
         .forEach(x => assert(I18N.indexOf(x) > 0, `нет перевода ${x}`));
 });
@@ -1435,7 +1436,9 @@ test('три множителя — текст про счёт минусов, �
 test('в текстах про знак нет слова «больше» ни на одном языке', () => {
     // «Знак у большего числа» — неправда уже на −8 + 7: −8 меньше семи. Эту
     // формулировку я сам предложил в первом варианте и сам же поймал.
-    const WRONG = { ru: /больш/i, en: /bigger|larger|greater/i, fr: /plus grand/i, de: /größer/i };
+    const WRONG = { ru: /больш/i, en: /bigger|larger|greater/i, fr: /plus grand/i, de: /größer/i,
+                    es: /mayor|más grande/i, zh: /更大|较大|大的/ };
+    WRONG['en-GB'] = WRONG.en;
     LANGS.forEach(lang => Object.keys(CONTENT[lang])
         .filter(k => k.indexOf('ошибся в знаке:') === 0 || k.indexOf('знак и число мимо:') === 0)
         .forEach(k => ['game', 'review'].forEach(form => {

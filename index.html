@@ -11846,7 +11846,7 @@
             // Задача за мастерство — целиком на языке ЗАДАНИЙ: условие, ответ и объяснение.
             // Объяснение говорит о тех же именах, деньгах и словах, что условие (Аня и рубли
             // по-русски, Lucía и евро по-испански), и с условием на другом языке разошлось бы.
-            const lang = (typeof TASK_LANG === 'string' && TASK_LANG) || (typeof LANG === 'string' && LANG) || 'ru';
+            const lang = (typeof taskLang === 'function') ? taskLang().code : ((typeof LANG === 'string' && LANG) || 'ru');
             return all[lang] || all[langBase(lang)] || all.ru || null;
         }
 

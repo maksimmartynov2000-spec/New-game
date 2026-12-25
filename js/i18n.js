@@ -74,6 +74,7 @@ function chooseLangs(storage, navLangs, navLang) {
     const out = { ui: null, task: null, legacySigns: false, needSetup: false, saveUi: false };
     if (langKnown(ui)) out.ui = ui;
     else if (hadPlayedBefore(storage)) { out.ui = legacyDetectLang(navLang); out.saveUi = true; }
+    else if (!navLang && !(navLangs && navLangs.length)) out.ui = 'ru';   // язык устройства неизвестен — как раньше
     else { out.ui = detectLang(navLangs && navLangs.length ? navLangs : [navLang]); out.needSetup = true; }
     if (langKnown(task)) out.task = task;
     else {
@@ -199,7 +200,9 @@ function plural(n, one, few, many) {
 function currentLang() {
     return LANGS.find(l => l.code === LANG) || LANGS[0];
 }
+// Пока язык заданий не выбирали, он следует за языком интерфейса — ровно как было.
 function taskLang() {
+    if (LEGACY_SIGNS) return currentLang();
     return LANGS.find(l => l.code === TASK_LANG) || currentLang();
 }
 // Десятичный знак — по языку заданий. До выбора языка заданий он совпадает с языком

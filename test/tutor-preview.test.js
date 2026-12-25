@@ -165,6 +165,9 @@ const has = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k);
     // карточка на всех языках. Картинки — настоящие файлы из папки (прежние картинки этих
     // клеток), названия — заметные «Проба …». Что лежало в списках раньше, возвращается.
     const DEMO = { 2: 'images/IMG_2429.webp', 17: 'images/IMG_2445.webp' };
+    // С 25.12.2026 страница грузит только выбранные языки; английский для пробы «на другом
+    // языке» подкладываем сами — так же, как его подключил бы выбор языка.
+    await page.addScriptTag({ url: 'content/lang/en.js' });
     await page.evaluate(`(() => {
         const demo = ${JSON.stringify(DEMO)}, has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
         window.__kept = { src: {}, txt: {} };

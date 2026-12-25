@@ -1,3 +1,4 @@
+const { langContentSource } = require('./app-source');
 // Тесты картинок коллекции: имя файла — это обещание.
 //
 // Зачем этот файл появился. В #173 пять парадоксов заменили на новые, и новые
@@ -89,7 +90,7 @@ test('каждая картинка из списка лежит на диске
 test('картинок ровно столько, сколько парадоксов, и все разные', () => {
     const box = { window: {} };
     require('vm').createContext(box);
-    require('vm').runInContext(fs.readFileSync(path.join(ROOT, 'content/paradoxes.js'), 'utf8'), box);
+    require('vm').runInContext(langContentSource(), box);
     const ru = box.window.PARADOX_CONTENT.ru;
     const srcs = listed();
     eq(srcs.length, ru.length, 'картинок и парадоксов поровну');
@@ -149,7 +150,7 @@ const PAIRS = [
 test('у каждой картинки на своём месте своя карточка', () => {
     const box = { window: {} };
     require('vm').createContext(box);
-    require('vm').runInContext(fs.readFileSync(path.join(ROOT, 'content/paradoxes.js'), 'utf8'), box);
+    require('vm').runInContext(langContentSource(), box);
     const ru = box.window.PARADOX_CONTENT.ru, srcs = listed();
     eq(srcs.length, PAIRS.length, 'картинок в игре');
     PAIRS.forEach(([file, name], i) => {
